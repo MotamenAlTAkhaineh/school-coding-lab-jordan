@@ -192,6 +192,8 @@ export const dictionaries = {
     "login.error": "بيانات الدخول غير صحيحة.",
     "login.backHome": "العودة للصفحة الرئيسية",
     "login.privacy": "لا نطلب من الطلاب أي بيانات شخصية. الدخول بالاسم الأول أو الرقم المدرسي فقط.",
+    "login.currentlyAs": "أنت مسجّل حالياً باسم",
+    "login.continue": "متابعة",
     "logout": "تسجيل الخروج",
 
     // App nav
@@ -633,6 +635,8 @@ export const dictionaries = {
     "login.error": "Those credentials aren't right.",
     "login.backHome": "Back to home",
     "login.privacy": "We never ask students for personal data. They sign in with a first name or school ID only.",
+    "login.currentlyAs": "You are currently signed in as",
+    "login.continue": "Continue",
     "logout": "Log out",
 
     "app.nav.dashboard": "Dashboard",

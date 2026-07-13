@@ -10,9 +10,11 @@ import type { Role } from "@/types";
 interface Props {
   signInAction: (prev: { error?: string } | null, formData: FormData) => Promise<{ error?: string }>;
   demoLoginAction: (role: Role) => Promise<void>;
+  /** The already-signed-in user, if any — shown as a "continue" banner. */
+  current?: { name: string; role: Role; dashboard: string } | null;
 }
 
-export function LoginForm({ signInAction, demoLoginAction }: Props) {
+export function LoginForm({ signInAction, demoLoginAction, current }: Props) {
   const { t, dir } = useI18n();
   const [state, formAction, pending] = useActionState(signInAction, null);
   const Back = dir === "rtl" ? ArrowRight : ArrowLeft;
@@ -54,6 +56,21 @@ export function LoginForm({ signInAction, demoLoginAction }: Props) {
             <h1 className="mt-4 text-2xl font-bold text-slate-900">{t("login.title")}</h1>
             <p className="mt-1.5 text-slate-500">{t("login.subtitle")}</p>
           </div>
+
+          {current && (
+            <Link
+              href={current.dashboard}
+              className="mb-4 flex items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 transition hover:border-emerald-300"
+            >
+              <span className="text-sm text-emerald-800">
+                {t("login.currentlyAs")}{" "}
+                <strong>
+                  {current.name} ({t(`role.${current.role}`)})
+                </strong>
+              </span>
+              <span className="chip shrink-0 bg-emerald-600 text-white">{t("login.continue")}</span>
+            </Link>
+          )}
 
           <div className="card">
             <form action={formAction} className="space-y-4">
