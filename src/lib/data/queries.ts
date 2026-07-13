@@ -3,6 +3,7 @@ import { BADGES } from "@/lib/seed/badges";
 import { getStore } from "./store";
 import type {
   AiLog,
+  Announcement,
   Competition,
   CompetitionEntry,
   Klass,
@@ -10,8 +11,15 @@ import type {
   Profile,
   Quiz,
   QuizAttempt,
+  Role,
   Submission,
 } from "@/types";
+
+export interface AnnouncementRow extends Announcement {
+  authorName: string;
+  authorRole: Role;
+  authorAvatar: string;
+}
 
 /*
  * Read model.
@@ -32,7 +40,8 @@ export function findLesson(slug: string): Lesson | undefined {
 }
 
 export function findQuiz(id: string): Quiz | undefined {
-  return QUIZZES.find((q) => q.id === id);
+  // Lesson quizzes live in the static curriculum; teacher-created ones in the store.
+  return QUIZZES.find((q) => q.id === id) ?? getStore().classQuizzes.find((q) => q.id === id);
 }
 
 export function listBadges() {
@@ -131,17 +140,52 @@ export function findLatestAttempt(studentId: string, quizId: string): QuizAttemp
 }
 
 /**
- * Quizzes attached to lessons that are assigned to the student's class and that
- * the student hasn't attempted yet. This is what the dashboard calls "upcoming".
+ * What the dashboard calls "upcoming": teacher-created class quizzes first
+ * (they have real due dates), then lesson quizzes the student hasn't attempted.
  */
 export function listUpcomingQuizzes(studentId: string): { quiz: Quiz; lesson: Lesson }[] {
   const attempted = new Set(listQuizAttempts(studentId).map((a) => a.quiz_id));
+  const klass = findStudentClass(studentId);
 
-  return listAssignedLessons(studentId)
+  const classQuizzes = getStore()
+    .classQuizzes.filter((q) => q.class_id && q.class_id === klass?.id && !attempted.has(q.id))
+    .sort((a, b) => (a.due_at ?? "").localeCompare(b.due_at ?? ""))
+    .map((q) => ({ quiz: q, lesson: LESSONS.find((l) => l.id === q.lesson_id)! }))
+    .filter((x) => Boolean(x.lesson));
+
+  const lessonQuizzes = listAssignedLessons(studentId)
     .filter((l) => l.quiz_id && !attempted.has(l.quiz_id))
     .map((l) => ({ quiz: findQuiz(l.quiz_id!)!, lesson: l }))
-    .filter((x) => Boolean(x.quiz))
-    .slice(0, 4);
+    .filter((x) => Boolean(x.quiz));
+
+  return [...classQuizzes, ...lessonQuizzes].slice(0, 4);
+}
+
+// ── Announcements ──────────────────────────────────────────────────────────
+
+/** School-wide notices plus (optionally) one class's, newest first. */
+export function listAnnouncements(
+  schoolId: string,
+  opts: { classId?: string | null; limit?: number } = {},
+): (AnnouncementRow)[] {
+  const store = getStore();
+  return store.announcements
+    .filter(
+      (a) =>
+        a.school_id === schoolId &&
+        (a.class_id === null || (opts.classId !== undefined && a.class_id === opts.classId)),
+    )
+    .sort((a, b) => b.created_at.localeCompare(a.created_at))
+    .slice(0, opts.limit ?? 5)
+    .map((a) => {
+      const author = store.profiles.find((p) => p.id === a.author_id);
+      return {
+        ...a,
+        authorName: author ? `${author.first_name} ${author.last_name ?? ""}`.trim() : "—",
+        authorRole: author?.role ?? "teacher",
+        authorAvatar: author?.avatar_emoji ?? "🙂",
+      };
+    });
 }
 
 // ── Competitions ───────────────────────────────────────────────────────────

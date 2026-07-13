@@ -70,8 +70,10 @@ SUPABASE_SERVICE_ROLE_KEY=      # server-side only, never expose to the browser
 # unset   -> auto: Supabase if configured, otherwise demo data
 NEXT_PUBLIC_DEMO_MODE=true
 
-# AI is a rule-based placeholder in the MVP; this is not read yet.
-ANTHROPIC_API_KEY=
+# Chatbot: set a key and المساعد التعليمي answers with gpt-4o-mini instead of
+# the rule-based engine. Optional — the app is fully functional without it.
+OPENAI_API_KEY=
+OPENAI_CHAT_MODEL=          # optional, defaults to gpt-4o-mini
 ```
 
 The switch lives in one file: `src/lib/supabase/config.ts`.
@@ -156,9 +158,24 @@ The honest trade-off: a student could pass by typing the required tag without un
 
 ---
 
-## AI features, and why they're placeholders
+## The chatbot (المساعد التعليمي)
 
-All four AI features work end to end, but none of them call a model. They're deterministic and rule-based, and that is a product decision, not an unfinished corner:
+Every signed-in user gets a floating chat assistant, scoped to their role:
+
+- **Student** — coding concepts and platform help, in encouraging kid-level Arabic. It refuses to solve exercises ("that's what hints are for"), refuses off-topic requests (sports, games, TikTok...), and shows the student a permanent notice that the conversation is logged for their teacher.
+- **Teacher** — platform workflows, teaching ideas, question drafting.
+- **Admin** — reading reports, rollout planning, privacy policy.
+
+Two engines behind one interface:
+
+1. **Rule-based** (default, no key needed) — an authored knowledge base. 100% predictable, works offline, which is what you want in a principal's office.
+2. **OpenAI** (`OPENAI_API_KEY` set) — gpt-4o-mini behind a hard-scoped system prompt. Any failure (quota, timeout, network) silently falls back to the rule-based engine; a student never sees an error.
+
+The guarantees hold regardless of engine, because they live in the server action, not the model: the **off-topic blocklist runs before any model call**, every exchange writes an **ai_logs row**, and the **per-class kill switch** silences the chatbot for students along with hints.
+
+## The other AI features, and why they're placeholders
+
+The hint, quiz-generator, code-explainer, and lesson-simplifier features work end to end, but none of them call a model. They're deterministic and rule-based, and that is a product decision, not an unfinished corner:
 
 1. **Teacher quiz generator** — drafts questions from the lesson for the teacher to review.
 2. **Student hint** — walks the lesson author's *progressive* hints, one at a time. This is genuinely better than a live model here: a real model will hand over the whole answer if a student asks nicely.
@@ -253,12 +270,21 @@ Lesson 9 has no code exercise — it's a discussion lesson, and pretending other
 
 ---
 
-## Known gaps (deliberate, for an MVP)
+## What shipped in v0.2
 
-Things that are visibly labelled as coming, rather than quietly faked:
+- **Role-scoped chatbot** on every page (see above), with OpenAI upgrade path
+- **Real streaks** — computed from graded activity; a missed day resets to 1, never rubbed in (streaks are the most anxiety-prone mechanic for this age group)
+- **Announcements** — teacher → class, admin/teacher → whole school; shown on the student dashboard
+- **Quiz approval flow** — generate → review → "approve as class quiz" → appears in students' upcoming quizzes with a due date
+- **Real CSV exports** — Reports page and the admin monthly report, BOM-prefixed so Arabic opens correctly in Excel
+- **Motion layer** — confetti on exercise pass (< 2s), count-up stats, staggered card entrances, streak flame; all honor `prefers-reduced-motion`
+- **Leaderboard "personal best" banner** — students below the podium see their own progress before anyone's rank (rank tables demotivate the bottom half)
+- **`docs/market-research.md`** — 21 target private schools in Jordan, competitor analysis, outreach angles
+- **`docs/feature-roadmap.md`** — benchmark-driven roadmap and the UX principles this build follows
 
-- **Streaks** — the card is on the student dashboard and always reads 0. The mechanic isn't implemented.
-- **PDF/Excel export** — the buttons on Reports and the Admin dashboard are disabled with a tooltip.
-- **Teacher-authored quizzes** — the AI generator drafts questions for review, but there's no "save this as a quiz" step yet.
+## Known gaps (deliberate)
+
+- **PDF export** — CSV is live; formatted PDF is next.
 - **Custom competition checks** — `createCompetition` produces a standard HTML card challenge; per-competition checks are authored in the seed only.
+- **Parent digest, project gallery, printable certificates, lesson locking** — next batch; see `docs/feature-roadmap.md`.
 - **Password auth in Demo Mode** — demo sign-in doesn't check a password by design. Real password auth arrives with Supabase.

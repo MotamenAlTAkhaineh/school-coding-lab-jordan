@@ -754,6 +754,11 @@ insert into quizzes (id, lesson_id, class_id, title_ar, title_en, due_at, create
   ('b11b6fcd-647a-42cd-82a9-e33001596129', 'fd9b1490-b34e-438e-8ed5-971eb0e9981e', null, 'اختبار: كيف تكتب Prompt جيد؟', 'Quiz: How to Write a Good Prompt', null, null)
 on conflict (id) do update set title_ar = excluded.title_ar, title_en = excluded.title_en;
 
+-- ── Teacher-created class quizzes ──────────────────────────────────────────
+insert into quizzes (id, lesson_id, class_id, title_ar, title_en, due_at, created_by) values
+  ('021e968a-91ad-427e-86c4-c7b0c93cba90', '1b1bbadf-f52e-4d97-811c-aa8b8104aa87', '4689de4f-3d00-4c09-8b89-a246838a5a58', 'اختبار الشعبة: مراجعة CSS', 'Class quiz: CSS review', '2026-07-16T21:39:20.239Z', '8e26b989-bb51-49c5-8577-704c4978834e')
+on conflict (id) do update set title_ar = excluded.title_ar, due_at = excluded.due_at;
+
 -- ── Quiz questions ─────────────────────────────────────────────────────────
 insert into quiz_questions (id, quiz_id, position, type, prompt_ar, prompt_en, code_snippet, options_ar, options_en, correct_index, explanation_ar, explanation_en, points) values
   ('7f72d988-235b-4b0e-8c29-d286a2cde496', '173b252f-f2db-49ab-81a1-f137c0a16eed', 1, 'multiple_choice', 'أي مما يلي يمثّل «التفكيك» في التفكير البرمجي؟', 'Which of these is an example of "decomposition"?', null, ARRAY['تقسيم مشكلة كبيرة إلى مشاكل صغيرة', 'تجاهل التفاصيل غير المهمة', 'ملاحظة الأنماط المتكرّرة', 'كتابة الكود بسرعة']::text[], ARRAY['Splitting a big problem into smaller ones', 'Ignoring unimportant details', 'Noticing repeating patterns', 'Writing code quickly']::text[], 0, 'التفكيك هو تقسيم المشكلة الكبيرة إلى أجزاء صغيرة يسهل حلّها. تجاهل التفاصيل هو «التجريد».', 'Decomposition means breaking a big problem into small, solvable parts. Ignoring details is "abstraction".', 10),
@@ -805,7 +810,13 @@ if (age >= 18) {
   ('0a651b46-c3b6-4534-8362-ca18ece1b607', '1f3b31c7-223a-4d63-8d01-2ca441754f2a', 3, 'multiple_choice', 'ما الاستخدام الأفضل للذكاء الاصطناعي في واجبك؟', 'What''s the best way to use AI on your homework?', null, ARRAY['أن تطلب تلميحاً يساعدك على الفهم', 'أن تطلب الحل الكامل وتنسخه', 'أن تطلب منه كتابة الواجب باسمك', 'ألا تستخدمه أبداً في أي شيء']::text[], ARRAY['Ask for a hint that helps you understand', 'Ask for the full solution and copy it', 'Ask it to write the homework as you', 'Never use it for anything at all']::text[], 0, 'التلميح يقوّي فهمك. نسخ الحل غشّ ويحرمك من التعلّم — عقلك يقوى بالتمرين.', 'A hint strengthens your understanding. Copying the answer is cheating and robs you of the learning.', 10),
   ('b2bcd4bc-9950-40fa-8bec-94464c0d15b6', 'b11b6fcd-647a-42cd-82a9-e33001596129', 1, 'multiple_choice', 'أي الطلبات التالية هو الأفضل؟', 'Which of these prompts is best?', null, ARRAY['«أنا طالب في الصف الثامن، اشرح لي حلقة for في ثلاث نقاط قصيرة مع مثال بسيط.»', '«اشرح الحلقات»', '«حل واجبي»', '«ساعدني»']::text[], ARRAY['"I''m a grade 8 student — explain the for loop in three short bullets with one simple example."', '"Explain loops"', '"Do my homework"', '"Help me"']::text[], 0, 'الطلب الأول يحدّد السياق والمهمة والشكل. الطلبات الغامضة تعطي إجابات غامضة.', 'The first one gives context, task, and format. Vague prompts get vague answers.', 10),
   ('b5bcd975-1f3c-4b71-8557-f2dfcd4f8e4e', 'b11b6fcd-647a-42cd-82a9-e33001596129', 2, 'true_false', 'إضافة «لا تعطني الحل الكامل، أعطني تلميحاً» تُعتبر «قيداً» في الطلب.', 'Adding "don''t give me the full solution, just a hint" counts as a constraint in the prompt.', null, ARRAY['صح', 'خطأ']::text[], ARRAY['True', 'False']::text[], 0, 'صح. القيد يخبر النموذج بما لا تريده، وهو أحد الأركان الأربعة للطلب الجيد.', 'True. A constraint tells the model what you don''t want, and it''s one of the four parts of a good prompt.', 10),
-  ('b4bcd7e2-a527-45e8-819b-020a59e4adca', 'b11b6fcd-647a-42cd-82a9-e33001596129', 3, 'multiple_choice', 'ما أركان الطلب الجيد الأربعة؟', 'What are the four parts of a good prompt?', null, ARRAY['السياق، المهمة، الشكل، القيود', 'السؤال، الجواب، المثال، الخلاصة', 'الاسم، العمر، الصف، المدرسة', 'المقدمة، العرض، الخاتمة، المصادر']::text[], ARRAY['Context, task, format, constraints', 'Question, answer, example, summary', 'Name, age, grade, school', 'Intro, body, conclusion, sources']::text[], 0, 'السياق (من أنت)، المهمة (ماذا تريد)، الشكل (كيف تريد الإجابة)، القيود (ما لا تريده).', 'Context (who you are), task (what you want), format (how the answer should look), constraints (what you don''t want).', 10)
+  ('b4bcd7e2-a527-45e8-819b-020a59e4adca', 'b11b6fcd-647a-42cd-82a9-e33001596129', 3, 'multiple_choice', 'ما أركان الطلب الجيد الأربعة؟', 'What are the four parts of a good prompt?', null, ARRAY['السياق، المهمة، الشكل، القيود', 'السؤال، الجواب، المثال، الخلاصة', 'الاسم، العمر، الصف، المدرسة', 'المقدمة، العرض، الخاتمة، المصادر']::text[], ARRAY['Context, task, format, constraints', 'Question, answer, example, summary', 'Name, age, grade, school', 'Intro, body, conclusion, sources']::text[], 0, 'السياق (من أنت)، المهمة (ماذا تريد)، الشكل (كيف تريد الإجابة)، القيود (ما لا تريده).', 'Context (who you are), task (what you want), format (how the answer should look), constraints (what you don''t want).', 10),
+  ('f81189de-f312-4e9a-8b03-a744eb23b878', '021e968a-91ad-427e-86c4-c7b0c93cba90', 1, 'multiple_choice', 'أي خاصية تغيّر لون النص؟', 'Which property changes the text colour?', null, ARRAY['color', 'background-color', 'font-size', 'text-align']::text[], ARRAY['color', 'background-color', 'font-size', 'text-align']::text[], 0, 'color للون النص، و background-color للون الخلفية. خلط الاثنين خطأ شائع.', 'color sets the text colour; background-color sets the background. Mixing them up is a common slip.', 10),
+  ('f711884b-78fd-4911-8701-38ea6700f815', '021e968a-91ad-427e-86c4-c7b0c93cba90', 2, 'code_understanding', 'ماذا سيحدث للعنوان عند تطبيق هذا التنسيق؟', 'What happens to the heading with this style applied?', 'h1 {
+  color: red;
+  text-align: center;
+}', ARRAY['سيصبح لون النص أحمر ويتوسّط الصفحة', 'ستصبح خلفيته حمراء ويتوسّط الصفحة', 'سيصبح لون النص أحمر ويبقى في اليمين', 'لن يحدث شيء']::text[], ARRAY['The text turns red and is centred', 'The background turns red and it is centred', 'The text turns red and stays on the right', 'Nothing happens']::text[], 0, 'color: red يلوّن النص نفسه، و text-align: center يتوسّطه أفقياً.', 'color: red colours the text itself, and text-align: center centres it horizontally.', 10),
+  ('f61186b8-fee9-4388-88f8-4530f4fb4a40', '021e968a-91ad-427e-86c4-c7b0c93cba90', 3, 'true_false', 'يجب أن ننهي كل خاصية CSS بفاصلة منقوطة ( ; ).', 'Every CSS declaration should end with a semicolon ( ; ).', null, ARRAY['صح', 'خطأ']::text[], ARRAY['True', 'False']::text[], 0, 'صح. نسيان الفاصلة المنقوطة يجعل المتصفح يتجاهل الخاصية التالية.', 'True. A missing semicolon makes the browser ignore the declaration that follows.', 10)
 on conflict (id) do update set
   prompt_ar = excluded.prompt_ar, prompt_en = excluded.prompt_en,
   options_ar = excluded.options_ar, options_en = excluded.options_en,
@@ -816,34 +827,34 @@ on conflict (id) do update set
 -- student to a class; credentials are attached later (see the last section).
 -- Students carry a first name and a school ID, and nothing else — the
 -- student_privacy CHECK in schema.sql will reject anything more.
-insert into profiles (id, school_id, role, first_name, last_name, school_student_id, email, grade_level, avatar_emoji, points, streak_days) values
-  ('4654a258-7a3c-4020-8c68-6278c0916278', '060ad0e3-e11d-494d-818e-81652e7280a3', 'admin', 'هالة', 'المصري', null, 'admin@demo.com', null, '👩‍💼', 0, 0),
-  ('8e26b989-bb51-49c5-8577-704c4978834e', '060ad0e3-e11d-494d-818e-81652e7280a3', 'teacher', 'رامي', 'الخطيب', null, 'teacher@demo.com', null, '👨‍🏫', 0, 0),
-  ('7fa2363a-15e0-46d0-8a42-70ea95827d0a', '060ad0e3-e11d-494d-818e-81652e7280a3', 'teacher', 'نداء', 'العبادي', null, 'nidaa@demo.com', null, '👩‍🏫', 0, 0),
-  ('8135772c-1a49-471c-8648-3cfd09b7ebe4', '060ad0e3-e11d-494d-818e-81652e7280a3', 'student', 'ليان', null, 'S-1001', 'student@demo.com', 6, '🦊', 240, 1),
-  ('37f94044-3b27-4cba-8cde-fcfe7320fcfe', '060ad0e3-e11d-494d-818e-81652e7280a3', 'student', 'أحمد', null, 'S-1002', null, 6, '🐼', 66, 3),
-  ('38f941d7-c113-4731-8615-391afa0cc908', '060ad0e3-e11d-494d-818e-81652e7280a3', 'student', 'سارة', null, 'S-1003', null, 6, '🦁', 106, 2),
-  ('35f93d1e-46ff-41a8-8306-6cb67cf88ec6', '060ad0e3-e11d-494d-818e-81652e7280a3', 'student', 'عمر', null, 'S-1004', null, 6, '🐧', 47, 2),
-  ('36f93eb1-cceb-4c1f-85ed-dd5203e45ad0', '060ad0e3-e11d-494d-818e-81652e7280a3', 'student', 'جنى', null, 'S-1005', null, 6, '🦉', 75, 5),
-  ('33f939f8-52d6-4696-812f-df6e86d0208e', '060ad0e3-e11d-494d-818e-81652e7280a3', 'student', 'يوسف', null, 'S-1006', null, 6, '🐨', 338, 5),
-  ('34f93b8b-d8c2-410d-813c-4757a0dbbec9', '060ad0e3-e11d-494d-818e-81652e7280a3', 'student', 'رغد', null, 'S-1007', null, 6, '🐯', 189, 3),
-  ('31f936d2-5eae-4b84-8f57-4d5690a7b256', '060ad0e3-e11d-494d-818e-81652e7280a3', 'student', 'زيد', null, 'S-1008', null, 6, '🦄', 298, 3),
-  ('32f93865-e49a-45fb-8299-c826217937e6', '060ad0e3-e11d-494d-818e-81652e7280a3', 'student', 'مريم', null, 'S-1009', null, 7, '🐸', 67, 0),
-  ('a3674eb7-dabd-4175-89da-3fc27e24c02c', '060ad0e3-e11d-494d-818e-81652e7280a3', 'student', 'كرم', null, 'S-1010', null, 7, '🐙', 325, 5),
-  ('a2674d24-60a9-4bec-83d3-189380310891', '060ad0e3-e11d-494d-818e-81652e7280a3', 'student', 'لين', null, 'S-1011', null, 7, '🦕', 306, 3),
-  ('a56751dd-e695-4663-83f2-57be8bfc5840', '060ad0e3-e11d-494d-818e-81652e7280a3', 'student', 'حمزة', null, 'S-1012', null, 7, '🐝', 94, 3),
-  ('a467504a-6c80-40da-8371-87f7010e8212', '060ad0e3-e11d-494d-818e-81652e7280a3', 'student', 'دانا', null, 'S-1013', null, 7, '🦊', 117, 5),
-  ('9f67486b-f26c-4b51-8d0b-d33a91d3e3bc', '060ad0e3-e11d-494d-818e-81652e7280a3', 'student', 'علي', null, 'S-1014', null, 7, '🐼', 286, 0),
-  ('9e6746d8-7858-45c8-819c-0dcf016bfaca', '060ad0e3-e11d-494d-818e-81652e7280a3', 'student', 'تالا', null, 'S-1015', null, 7, '🦁', 288, 2),
-  ('a1674b91-fe44-403f-8f23-7bae9fab7bd0', '060ad0e3-e11d-494d-818e-81652e7280a3', 'student', 'مالك', null, 'S-1016', null, 7, '🐧', 58, 0),
-  ('a06749fe-842f-4ab6-8448-b348249744b4', '060ad0e3-e11d-494d-818e-81652e7280a3', 'student', 'شهد', null, 'S-1017', null, 8, '🦉', 201, 4),
-  ('9b67421f-0a1b-452d-86e8-378cea583074', '060ad0e3-e11d-494d-818e-81652e7280a3', 'student', 'آدم', null, 'S-1018', null, 8, '🐨', 293, 4),
-  ('9a67408c-9007-4fa4-8a60-cf282a6ed030', '060ad0e3-e11d-494d-818e-81652e7280a3', 'student', 'ريما', null, 'S-1019', null, 8, '🐯', 154, 3),
-  ('9160769c-d757-44c6-8637-025a68b7eb62', '060ad0e3-e11d-494d-818e-81652e7280a3', 'student', 'قصي', null, 'S-1020', null, 8, '🦄', 248, 4),
-  ('9260782f-5d43-4f3d-830d-cb8eeefa3b76', '060ad0e3-e11d-494d-818e-81652e7280a3', 'student', 'نور', null, 'S-1021', null, 8, '🐸', 255, 5),
-  ('936079c2-e32f-49b4-804f-7076768f8376', '060ad0e3-e11d-494d-818e-81652e7280a3', 'student', 'سيف', null, 'S-1022', null, 8, '🐙', 174, 0),
-  ('94607b55-691a-442b-8285-5082fd7b4f80', '060ad0e3-e11d-494d-818e-81652e7280a3', 'student', 'هيا', null, 'S-1023', null, 8, '🦕', 97, 2),
-  ('8d607050-ef06-4ea2-8266-eef27c670ef2', '060ad0e3-e11d-494d-818e-81652e7280a3', 'student', 'بشار', null, 'S-1024', null, 8, '🐝', 78, 4)
+insert into profiles (id, school_id, role, first_name, last_name, school_student_id, email, grade_level, avatar_emoji, points, streak_days, last_active_date) values
+  ('4654a258-7a3c-4020-8c68-6278c0916278', '060ad0e3-e11d-494d-818e-81652e7280a3', 'admin', 'هالة', 'المصري', null, 'admin@demo.com', null, '👩‍💼', 0, 0, null),
+  ('8e26b989-bb51-49c5-8577-704c4978834e', '060ad0e3-e11d-494d-818e-81652e7280a3', 'teacher', 'رامي', 'الخطيب', null, 'teacher@demo.com', null, '👨‍🏫', 0, 0, null),
+  ('7fa2363a-15e0-46d0-8a42-70ea95827d0a', '060ad0e3-e11d-494d-818e-81652e7280a3', 'teacher', 'نداء', 'العبادي', null, 'nidaa@demo.com', null, '👩‍🏫', 0, 0, null),
+  ('8135772c-1a49-471c-8648-3cfd09b7ebe4', '060ad0e3-e11d-494d-818e-81652e7280a3', 'student', 'ليان', null, 'S-1001', 'student@demo.com', 6, '🦊', 240, 3, '2026-07-12T21:39:20.239Z'),
+  ('37f94044-3b27-4cba-8cde-fcfe7320fcfe', '060ad0e3-e11d-494d-818e-81652e7280a3', 'student', 'أحمد', null, 'S-1002', null, 6, '🐼', 115, 0, '2026-07-11T21:39:20.239Z'),
+  ('38f941d7-c113-4731-8615-391afa0cc908', '060ad0e3-e11d-494d-818e-81652e7280a3', 'student', 'سارة', null, 'S-1003', null, 6, '🦁', 152, 0, '2026-07-12T21:39:20.239Z'),
+  ('35f93d1e-46ff-41a8-8306-6cb67cf88ec6', '060ad0e3-e11d-494d-818e-81652e7280a3', 'student', 'عمر', null, 'S-1004', null, 6, '🐧', 302, 5, '2026-07-10T21:39:20.239Z'),
+  ('36f93eb1-cceb-4c1f-85ed-dd5203e45ad0', '060ad0e3-e11d-494d-818e-81652e7280a3', 'student', 'جنى', null, 'S-1005', null, 6, '🦉', 232, 5, '2026-07-12T21:39:20.239Z'),
+  ('33f939f8-52d6-4696-812f-df6e86d0208e', '060ad0e3-e11d-494d-818e-81652e7280a3', 'student', 'يوسف', null, 'S-1006', null, 6, '🐨', 82, 5, '2026-07-08T21:39:20.239Z'),
+  ('34f93b8b-d8c2-410d-813c-4757a0dbbec9', '060ad0e3-e11d-494d-818e-81652e7280a3', 'student', 'رغد', null, 'S-1007', null, 6, '🐯', 205, 1, '2026-07-11T21:39:20.239Z'),
+  ('31f936d2-5eae-4b84-8f57-4d5690a7b256', '060ad0e3-e11d-494d-818e-81652e7280a3', 'student', 'زيد', null, 'S-1008', null, 6, '🦄', 322, 4, null),
+  ('32f93865-e49a-45fb-8299-c826217937e6', '060ad0e3-e11d-494d-818e-81652e7280a3', 'student', 'مريم', null, 'S-1009', null, 7, '🐸', 288, 2, null),
+  ('a3674eb7-dabd-4175-89da-3fc27e24c02c', '060ad0e3-e11d-494d-818e-81652e7280a3', 'student', 'كرم', null, 'S-1010', null, 7, '🐙', 46, 3, '2026-07-08T21:39:20.239Z'),
+  ('a2674d24-60a9-4bec-83d3-189380310891', '060ad0e3-e11d-494d-818e-81652e7280a3', 'student', 'لين', null, 'S-1011', null, 7, '🦕', 244, 2, '2026-07-09T21:39:20.239Z'),
+  ('a56751dd-e695-4663-83f2-57be8bfc5840', '060ad0e3-e11d-494d-818e-81652e7280a3', 'student', 'حمزة', null, 'S-1012', null, 7, '🐝', 253, 4, '2026-07-10T21:39:20.239Z'),
+  ('a467504a-6c80-40da-8371-87f7010e8212', '060ad0e3-e11d-494d-818e-81652e7280a3', 'student', 'دانا', null, 'S-1013', null, 7, '🦊', 69, 1, '2026-07-12T21:39:20.239Z'),
+  ('9f67486b-f26c-4b51-8d0b-d33a91d3e3bc', '060ad0e3-e11d-494d-818e-81652e7280a3', 'student', 'علي', null, 'S-1014', null, 7, '🐼', 270, 3, '2026-07-11T21:39:20.239Z'),
+  ('9e6746d8-7858-45c8-819c-0dcf016bfaca', '060ad0e3-e11d-494d-818e-81652e7280a3', 'student', 'تالا', null, 'S-1015', null, 7, '🦁', 104, 1, null),
+  ('a1674b91-fe44-403f-8f23-7bae9fab7bd0', '060ad0e3-e11d-494d-818e-81652e7280a3', 'student', 'مالك', null, 'S-1016', null, 7, '🐧', 123, 2, '2026-07-08T21:39:20.239Z'),
+  ('a06749fe-842f-4ab6-8448-b348249744b4', '060ad0e3-e11d-494d-818e-81652e7280a3', 'student', 'شهد', null, 'S-1017', null, 8, '🦉', 97, 5, '2026-07-11T21:39:20.239Z'),
+  ('9b67421f-0a1b-452d-86e8-378cea583074', '060ad0e3-e11d-494d-818e-81652e7280a3', 'student', 'آدم', null, 'S-1018', null, 8, '🐨', 134, 0, '2026-07-12T21:39:20.239Z'),
+  ('9a67408c-9007-4fa4-8a60-cf282a6ed030', '060ad0e3-e11d-494d-818e-81652e7280a3', 'student', 'ريما', null, 'S-1019', null, 8, '🐯', 316, 4, '2026-07-09T21:39:20.239Z'),
+  ('9160769c-d757-44c6-8637-025a68b7eb62', '060ad0e3-e11d-494d-818e-81652e7280a3', 'student', 'قصي', null, 'S-1020', null, 8, '🦄', 131, 0, '2026-07-12T21:39:20.239Z'),
+  ('9260782f-5d43-4f3d-830d-cb8eeefa3b76', '060ad0e3-e11d-494d-818e-81652e7280a3', 'student', 'نور', null, 'S-1021', null, 8, '🐸', 113, 3, '2026-07-10T21:39:20.239Z'),
+  ('936079c2-e32f-49b4-804f-7076768f8376', '060ad0e3-e11d-494d-818e-81652e7280a3', 'student', 'سيف', null, 'S-1022', null, 8, '🐙', 102, 1, '2026-07-08T21:39:20.239Z'),
+  ('94607b55-691a-442b-8285-5082fd7b4f80', '060ad0e3-e11d-494d-818e-81652e7280a3', 'student', 'هيا', null, 'S-1023', null, 8, '🦕', 285, 4, '2026-07-10T21:39:20.239Z'),
+  ('8d607050-ef06-4ea2-8266-eef27c670ef2', '060ad0e3-e11d-494d-818e-81652e7280a3', 'student', 'بشار', null, 'S-1024', null, 8, '🐝', 85, 0, '2026-07-09T21:39:20.239Z')
 on conflict (id) do update set first_name = excluded.first_name, points = excluded.points;
 
 -- ── Classes ────────────────────────────────────────────────────────────────
@@ -883,23 +894,23 @@ on conflict do nothing;
 
 -- ── Assignments ────────────────────────────────────────────────────────────
 insert into assignments (id, class_id, lesson_id, assigned_by, due_at) values
-  ('0b82d993-1fc5-4b6b-8447-32f82b48c4fe', '4689de4f-3d00-4c09-8b89-a246838a5a58', '161bb300-636b-4e32-8570-3d3279874132', '8e26b989-bb51-49c5-8577-704c4978834e', '2026-06-13T13:12:56.516Z'),
-  ('0c82db26-a5b1-45e2-856c-c913cb234910', '4689de4f-3d00-4c09-8b89-a246838a5a58', '191bb7b9-e957-48a9-8fb3-10f002731062', '8e26b989-bb51-49c5-8577-704c4978834e', '2026-06-20T13:12:56.516Z'),
-  ('0d82dcb9-2b9d-4059-861f-5ce039205d12', '4689de4f-3d00-4c09-8b89-a246838a5a58', '181bb626-6f43-4320-8758-9506875ed946', '8e26b989-bb51-49c5-8577-704c4978834e', '2026-06-27T13:12:56.516Z'),
-  ('0e82de4c-b189-4ad0-840f-46b64c00c291', '4689de4f-3d00-4c09-8b89-a246838a5a58', '1b1bbadf-f52e-4d97-811c-aa8b8104aa87', '8e26b989-bb51-49c5-8577-704c4978834e', '2026-07-04T13:12:56.516Z'),
-  ('d99a894e-3256-4012-8143-316a40bf0e96', '4789dfe2-c2ec-4680-87a9-a669e0a76266', '161bb300-636b-4e32-8570-3d3279874132', '8e26b989-bb51-49c5-8577-704c4978834e', '2026-06-08T13:12:56.516Z'),
-  ('d89a87bb-b842-4a89-80d8-ad3290dcb244', '4789dfe2-c2ec-4680-87a9-a669e0a76266', '191bb7b9-e957-48a9-8fb3-10f002731062', '8e26b989-bb51-49c5-8577-704c4978834e', '2026-06-14T13:12:56.516Z'),
-  ('d79a8628-3e2d-4500-8164-88cd815c87b2', '4789dfe2-c2ec-4680-87a9-a669e0a76266', '181bb626-6f43-4320-8758-9506875ed946', '8e26b989-bb51-49c5-8577-704c4978834e', '2026-06-20T13:12:56.516Z'),
-  ('de9a912d-c419-4f77-8a83-2e5aa2b450a4', '4789dfe2-c2ec-4680-87a9-a669e0a76266', '1b1bbadf-f52e-4d97-811c-aa8b8104aa87', '8e26b989-bb51-49c5-8577-704c4978834e', '2026-06-26T13:12:56.516Z'),
-  ('dd9a8f9a-4a05-49ee-8686-0f98c27a0198', '4789dfe2-c2ec-4680-87a9-a669e0a76266', '1a1bb94c-7b1a-480e-8101-01429536715a', '8e26b989-bb51-49c5-8577-704c4978834e', '2026-07-02T13:12:56.516Z'),
-  ('dc9a8e07-cff1-4465-836b-da62ac8be26c', '4789dfe2-c2ec-4680-87a9-a669e0a76266', '1d1bbe05-0106-4285-8c1d-3c801e22408a', '8e26b989-bb51-49c5-8577-704c4978834e', '2026-07-08T13:12:56.516Z'),
-  ('ce7c4aed-44e6-44b9-8756-561ac13631fa', '4889e175-48d8-40f7-8051-f1829161f26c', '181bb626-6f43-4320-8758-9506875ed946', '7fa2363a-15e0-46d0-8a42-70ea95827d0a', '2026-06-15T13:12:56.516Z'),
-  ('cb7c4634-cad2-4f30-81ae-d904964ee564', '4889e175-48d8-40f7-8051-f1829161f26c', '1a1bb94c-7b1a-480e-8101-01429536715a', '7fa2363a-15e0-46d0-8a42-70ea95827d0a', '2026-06-20T13:12:56.516Z'),
-  ('cc7c47c7-50be-49a7-8633-dd1a01d3ab16', '4889e175-48d8-40f7-8051-f1829161f26c', '1d1bbe05-0106-4285-8c1d-3c801e22408a', '7fa2363a-15e0-46d0-8a42-70ea95827d0a', '2026-06-25T13:12:56.516Z'),
-  ('c97c430e-d6aa-441e-8fd6-7710a026772c', '4889e175-48d8-40f7-8051-f1829161f26c', '1c1bbc72-86f2-4cfc-8651-60f72a30e096', '7fa2363a-15e0-46d0-8a42-70ea95827d0a', '2026-06-30T13:12:56.516Z'),
-  ('ca7c44a1-5c95-4e95-8691-645cc2712433', '4889e175-48d8-40f7-8051-f1829161f26c', '1f1bc12b-0cde-4773-83c5-d6582bf9d89e', '7fa2363a-15e0-46d0-8a42-70ea95827d0a', '2026-07-05T13:12:56.516Z'),
-  ('c77c3fe8-e281-490c-85fd-f6e4a9fe08f4', '4889e175-48d8-40f7-8051-f1829161f26c', '1e1bbf98-92c9-41ea-8732-da18eb0e5a18', '7fa2363a-15e0-46d0-8a42-70ea95827d0a', '2026-07-10T13:12:56.516Z'),
-  ('c87c417b-686d-4383-85fe-e2d0830e9d4f', '4889e175-48d8-40f7-8051-f1829161f26c', 'fd9b1490-b34e-438e-8ed5-971eb0e9981e', '7fa2363a-15e0-46d0-8a42-70ea95827d0a', '2026-07-15T13:12:56.516Z')
+  ('0b82d993-1fc5-4b6b-8447-32f82b48c4fe', '4689de4f-3d00-4c09-8b89-a246838a5a58', '161bb300-636b-4e32-8570-3d3279874132', '8e26b989-bb51-49c5-8577-704c4978834e', '2026-06-13T21:39:20.239Z'),
+  ('0c82db26-a5b1-45e2-856c-c913cb234910', '4689de4f-3d00-4c09-8b89-a246838a5a58', '191bb7b9-e957-48a9-8fb3-10f002731062', '8e26b989-bb51-49c5-8577-704c4978834e', '2026-06-20T21:39:20.239Z'),
+  ('0d82dcb9-2b9d-4059-861f-5ce039205d12', '4689de4f-3d00-4c09-8b89-a246838a5a58', '181bb626-6f43-4320-8758-9506875ed946', '8e26b989-bb51-49c5-8577-704c4978834e', '2026-06-27T21:39:20.239Z'),
+  ('0e82de4c-b189-4ad0-840f-46b64c00c291', '4689de4f-3d00-4c09-8b89-a246838a5a58', '1b1bbadf-f52e-4d97-811c-aa8b8104aa87', '8e26b989-bb51-49c5-8577-704c4978834e', '2026-07-04T21:39:20.239Z'),
+  ('d99a894e-3256-4012-8143-316a40bf0e96', '4789dfe2-c2ec-4680-87a9-a669e0a76266', '161bb300-636b-4e32-8570-3d3279874132', '8e26b989-bb51-49c5-8577-704c4978834e', '2026-06-08T21:39:20.239Z'),
+  ('d89a87bb-b842-4a89-80d8-ad3290dcb244', '4789dfe2-c2ec-4680-87a9-a669e0a76266', '191bb7b9-e957-48a9-8fb3-10f002731062', '8e26b989-bb51-49c5-8577-704c4978834e', '2026-06-14T21:39:20.239Z'),
+  ('d79a8628-3e2d-4500-8164-88cd815c87b2', '4789dfe2-c2ec-4680-87a9-a669e0a76266', '181bb626-6f43-4320-8758-9506875ed946', '8e26b989-bb51-49c5-8577-704c4978834e', '2026-06-20T21:39:20.239Z'),
+  ('de9a912d-c419-4f77-8a83-2e5aa2b450a4', '4789dfe2-c2ec-4680-87a9-a669e0a76266', '1b1bbadf-f52e-4d97-811c-aa8b8104aa87', '8e26b989-bb51-49c5-8577-704c4978834e', '2026-06-26T21:39:20.239Z'),
+  ('dd9a8f9a-4a05-49ee-8686-0f98c27a0198', '4789dfe2-c2ec-4680-87a9-a669e0a76266', '1a1bb94c-7b1a-480e-8101-01429536715a', '8e26b989-bb51-49c5-8577-704c4978834e', '2026-07-02T21:39:20.239Z'),
+  ('dc9a8e07-cff1-4465-836b-da62ac8be26c', '4789dfe2-c2ec-4680-87a9-a669e0a76266', '1d1bbe05-0106-4285-8c1d-3c801e22408a', '8e26b989-bb51-49c5-8577-704c4978834e', '2026-07-08T21:39:20.239Z'),
+  ('ce7c4aed-44e6-44b9-8756-561ac13631fa', '4889e175-48d8-40f7-8051-f1829161f26c', '181bb626-6f43-4320-8758-9506875ed946', '7fa2363a-15e0-46d0-8a42-70ea95827d0a', '2026-06-15T21:39:20.239Z'),
+  ('cb7c4634-cad2-4f30-81ae-d904964ee564', '4889e175-48d8-40f7-8051-f1829161f26c', '1a1bb94c-7b1a-480e-8101-01429536715a', '7fa2363a-15e0-46d0-8a42-70ea95827d0a', '2026-06-20T21:39:20.239Z'),
+  ('cc7c47c7-50be-49a7-8633-dd1a01d3ab16', '4889e175-48d8-40f7-8051-f1829161f26c', '1d1bbe05-0106-4285-8c1d-3c801e22408a', '7fa2363a-15e0-46d0-8a42-70ea95827d0a', '2026-06-25T21:39:20.239Z'),
+  ('c97c430e-d6aa-441e-8fd6-7710a026772c', '4889e175-48d8-40f7-8051-f1829161f26c', '1c1bbc72-86f2-4cfc-8651-60f72a30e096', '7fa2363a-15e0-46d0-8a42-70ea95827d0a', '2026-06-30T21:39:20.239Z'),
+  ('ca7c44a1-5c95-4e95-8691-645cc2712433', '4889e175-48d8-40f7-8051-f1829161f26c', '1f1bc12b-0cde-4773-83c5-d6582bf9d89e', '7fa2363a-15e0-46d0-8a42-70ea95827d0a', '2026-07-05T21:39:20.239Z'),
+  ('c77c3fe8-e281-490c-85fd-f6e4a9fe08f4', '4889e175-48d8-40f7-8051-f1829161f26c', '1e1bbf98-92c9-41ea-8732-da18eb0e5a18', '7fa2363a-15e0-46d0-8a42-70ea95827d0a', '2026-07-10T21:39:20.239Z'),
+  ('c87c417b-686d-4383-85fe-e2d0830e9d4f', '4889e175-48d8-40f7-8051-f1829161f26c', 'fd9b1490-b34e-438e-8ed5-971eb0e9981e', '7fa2363a-15e0-46d0-8a42-70ea95827d0a', '2026-07-15T21:39:20.239Z')
 on conflict (class_id, lesson_id) do nothing;
 
 -- ── Submissions ────────────────────────────────────────────────────────────
@@ -909,14 +920,14 @@ insert into submissions (id, student_id, lesson_id, exercise_id, code, status, f
   ('c74076e1-c7a1-4023-80e1-c6c28ee22704', '8135772c-1a49-471c-8648-3cfd09b7ebe4', '161bb300-636b-4e32-8570-3d3279874132', 'ace92d78-db64-4aa4-878d-a7dc884db81c', '<h1>...</h1>
 
 <!-- اكتب قائمتك المرتّبة هنا -->
-', 'passed', '{}'::text[], 20, 2, '2026-06-05T13:12:56.516Z'),
+', 'passed', '{}'::text[], 20, 2, '2026-06-05T21:39:20.239Z'),
   ('c640754e-4d8d-4a9a-8743-2f02c13cdefe', '8135772c-1a49-471c-8648-3cfd09b7ebe4', '191bb7b9-e957-48a9-8fb3-10f002731062', 'afe93231-6150-451b-8314-698d61139874', '<h1>...</h1>
 <p>...</p>
 
 <ol>
   <li>...</li>
 </ol>
-', 'passed', '{}'::text[], 20, 2, '2026-06-07T13:12:56.516Z'),
+', 'passed', '{}'::text[], 20, 2, '2026-06-07T21:39:20.239Z'),
   ('c54073bb-d379-4511-8639-36aa98b9b8cc', '8135772c-1a49-471c-8648-3cfd09b7ebe4', '181bb626-6f43-4320-8758-9506875ed946', 'aee9309e-e73c-4f92-89d5-2f0c96255030', '<h1>...</h1>
 <p>...</p>
 
@@ -924,7 +935,7 @@ insert into submissions (id, student_id, lesson_id, exercise_id, code, status, f
 <ul>
   <li>...</li>
 </ul>
-', 'passed', '{}'::text[], 30, 3, '2026-06-12T13:12:56.516Z'),
+', 'passed', '{}'::text[], 30, 3, '2026-06-12T21:39:20.239Z'),
   ('c4407228-5965-4f88-862d-a82601da581b', '8135772c-1a49-471c-8648-3cfd09b7ebe4', '1b1bbadf-f52e-4d97-811c-aa8b8104aa87', 'b1e93557-6d27-4a09-8233-120a21f111f6', '<style>
   /* اكتب قواعد التنسيق هنا */
 
@@ -937,18 +948,18 @@ insert into submissions (id, student_id, lesson_id, exercise_id, code, status, f
   <li>نتعلّم CSS</li>
   <li>نبني مشاريع</li>
 </ul>
-', 'passed', '{}'::text[], 30, 2, '2026-06-17T13:12:56.516Z'),
+', 'passed', '{}'::text[], 30, 2, '2026-06-17T21:39:20.239Z'),
   ('ba22355a-da32-44ca-8010-119094545a24', '37f94044-3b27-4cba-8cde-fcfe7320fcfe', '161bb300-636b-4e32-8570-3d3279874132', 'ace92d78-db64-4aa4-878d-a7dc884db81c', '<h1>...</h1>
 
 <!-- اكتب قائمتك المرتّبة هنا -->
-', 'passed', '{}'::text[], 20, 2, '2026-06-05T13:12:56.516Z'),
+', 'passed', '{}'::text[], 20, 2, '2026-06-05T21:39:20.239Z'),
   ('bb2236ed-601d-4f41-824c-026541b40262', '37f94044-3b27-4cba-8cde-fcfe7320fcfe', '191bb7b9-e957-48a9-8fb3-10f002731062', 'afe93231-6150-451b-8314-698d61139874', '<h1>...</h1>
 <p>...</p>
 
 <ol>
   <li>...</li>
 </ol>
-', 'passed', '{}'::text[], 20, 1, '2026-06-09T13:12:56.516Z'),
+', 'passed', '{}'::text[], 20, 1, '2026-06-09T21:39:20.239Z'),
   ('b92233c7-6bf5-442f-82d2-848182517b7f', '37f94044-3b27-4cba-8cde-fcfe7320fcfe', '1b1bbadf-f52e-4d97-811c-aa8b8104aa87', 'b1e93557-6d27-4a09-8233-120a21f111f6', '<style>
   /* اكتب قواعد التنسيق هنا */
 
@@ -961,11 +972,11 @@ insert into submissions (id, student_id, lesson_id, exercise_id, code, status, f
   <li>نتعلّم CSS</li>
   <li>نبني مشاريع</li>
 </ul>
-', 'in_progress', ARRAY['c-4-1']::text[], 0, 3, '2026-06-16T13:12:56.516Z'),
+', 'in_progress', ARRAY['c-4-1']::text[], 0, 3, '2026-06-16T21:39:20.239Z'),
   ('945b6fef-ecc2-4971-8899-f69e811e0960', '38f941d7-c113-4731-8615-391afa0cc908', '161bb300-636b-4e32-8570-3d3279874132', 'ace92d78-db64-4aa4-878d-a7dc884db81c', '<h1>...</h1>
 
 <!-- اكتب قائمتك المرتّبة هنا -->
-', 'in_progress', ARRAY['c-1-1', 'c-1-3']::text[], 0, 2, '2026-06-04T13:12:56.516Z'),
+', 'in_progress', ARRAY['c-1-1', 'c-1-3']::text[], 0, 2, '2026-06-04T21:39:20.239Z'),
   ('965b7315-f89a-4e5f-8ec1-5d4a8ef5a174', '38f941d7-c113-4731-8615-391afa0cc908', '181bb626-6f43-4320-8758-9506875ed946', 'aee9309e-e73c-4f92-89d5-2f0c96255030', '<h1>...</h1>
 <p>...</p>
 
@@ -973,7 +984,7 @@ insert into submissions (id, student_id, lesson_id, exercise_id, code, status, f
 <ul>
   <li>...</li>
 </ul>
-', 'passed', '{}'::text[], 30, 2, '2026-06-11T13:12:56.516Z'),
+', 'passed', '{}'::text[], 30, 2, '2026-06-11T21:39:20.239Z'),
   ('955b7182-7e85-48d6-8142-176ac13e16a5', '38f941d7-c113-4731-8615-391afa0cc908', '1b1bbadf-f52e-4d97-811c-aa8b8104aa87', 'b1e93557-6d27-4a09-8233-120a21f111f6', '<style>
   /* اكتب قواعد التنسيق هنا */
 
@@ -986,18 +997,18 @@ insert into submissions (id, student_id, lesson_id, exercise_id, code, status, f
   <li>نتعلّم CSS</li>
   <li>نبني مشاريع</li>
 </ul>
-', 'passed', '{}'::text[], 30, 1, '2026-06-15T13:12:56.516Z'),
+', 'passed', '{}'::text[], 30, 1, '2026-06-15T21:39:20.239Z'),
   ('f728c400-ff53-4e18-887b-ca18f67bd218', '35f93d1e-46ff-41a8-8306-6cb67cf88ec6', '161bb300-636b-4e32-8570-3d3279874132', 'ace92d78-db64-4aa4-878d-a7dc884db81c', '<h1>...</h1>
 
 <!-- اكتب قائمتك المرتّبة هنا -->
-', 'passed', '{}'::text[], 20, 2, '2026-06-05T13:12:56.516Z'),
+', 'passed', '{}'::text[], 20, 2, '2026-06-05T21:39:20.239Z'),
   ('f828c593-853e-488f-8d16-1d1c7d679e22', '35f93d1e-46ff-41a8-8306-6cb67cf88ec6', '191bb7b9-e957-48a9-8fb3-10f002731062', 'afe93231-6150-451b-8314-698d61139874', '<h1>...</h1>
 <p>...</p>
 
 <ol>
   <li>...</li>
 </ol>
-', 'in_progress', ARRAY['c-2-1', 'c-2-3']::text[], 0, 4, '2026-06-08T13:12:56.516Z'),
+', 'in_progress', ARRAY['c-2-1', 'c-2-3']::text[], 0, 4, '2026-06-08T21:39:20.239Z'),
   ('f928c726-0b2a-4306-8dfd-9be004536a2c', '35f93d1e-46ff-41a8-8306-6cb67cf88ec6', '181bb626-6f43-4320-8758-9506875ed946', 'aee9309e-e73c-4f92-89d5-2f0c96255030', '<h1>...</h1>
 <p>...</p>
 
@@ -1005,18 +1016,18 @@ insert into submissions (id, student_id, lesson_id, exercise_id, code, status, f
 <ul>
   <li>...</li>
 </ul>
-', 'passed', '{}'::text[], 30, 1, '2026-06-11T13:12:56.516Z'),
+', 'passed', '{}'::text[], 30, 1, '2026-06-11T21:39:20.239Z'),
   ('1af33c2d-11e3-42bf-8b10-be922cd6beec', '36f93eb1-cceb-4c1f-85ed-dd5203e45ad0', '161bb300-636b-4e32-8570-3d3279874132', 'ace92d78-db64-4aa4-878d-a7dc884db81c', '<h1>...</h1>
 
 <!-- اكتب قائمتك المرتّبة هنا -->
-', 'in_progress', ARRAY['c-1-1', 'c-1-3']::text[], 0, 5, '2026-06-04T13:12:56.516Z'),
+', 'in_progress', ARRAY['c-1-1', 'c-1-3']::text[], 0, 5, '2026-06-04T21:39:20.239Z'),
   ('19f33a9a-97cf-4d36-871c-38854b1c287d', '36f93eb1-cceb-4c1f-85ed-dd5203e45ad0', '191bb7b9-e957-48a9-8fb3-10f002731062', 'afe93231-6150-451b-8314-698d61139874', '<h1>...</h1>
 <p>...</p>
 
 <ol>
   <li>...</li>
 </ol>
-', 'passed', '{}'::text[], 20, 3, '2026-06-08T13:12:56.516Z'),
+', 'passed', '{}'::text[], 20, 3, '2026-06-08T21:39:20.239Z'),
   ('18f33907-1dbb-47ad-8548-2eaa36ae50b4', '36f93eb1-cceb-4c1f-85ed-dd5203e45ad0', '181bb626-6f43-4320-8758-9506875ed946', 'aee9309e-e73c-4f92-89d5-2f0c96255030', '<h1>...</h1>
 <p>...</p>
 
@@ -1024,18 +1035,18 @@ insert into submissions (id, student_id, lesson_id, exercise_id, code, status, f
 <ul>
   <li>...</li>
 </ul>
-', 'passed', '{}'::text[], 30, 3, '2026-06-11T13:12:56.516Z'),
+', 'passed', '{}'::text[], 30, 3, '2026-06-11T21:39:20.239Z'),
   ('6e736286-2473-4766-8a00-95e092e759ec', '33f939f8-52d6-4696-812f-df6e86d0208e', '161bb300-636b-4e32-8570-3d3279874132', 'ace92d78-db64-4aa4-878d-a7dc884db81c', '<h1>...</h1>
 
 <!-- اكتب قائمتك المرتّبة هنا -->
-', 'passed', '{}'::text[], 20, 3, '2026-06-05T13:12:56.516Z'),
+', 'passed', '{}'::text[], 20, 3, '2026-06-05T21:39:20.239Z'),
   ('6f736419-aa5f-41dd-83ad-35a3c19d325f', '33f939f8-52d6-4696-812f-df6e86d0208e', '191bb7b9-e957-48a9-8fb3-10f002731062', 'afe93231-6150-451b-8314-698d61139874', '<h1>...</h1>
 <p>...</p>
 
 <ol>
   <li>...</li>
 </ol>
-', 'in_progress', ARRAY['c-2-1', 'c-2-3']::text[], 0, 5, '2026-06-07T13:12:56.516Z'),
+', 'in_progress', ARRAY['c-2-1', 'c-2-3']::text[], 0, 5, '2026-06-07T21:39:20.239Z'),
   ('6c735f60-304b-4c54-8c38-d3349cbeebb4', '33f939f8-52d6-4696-812f-df6e86d0208e', '181bb626-6f43-4320-8758-9506875ed946', 'aee9309e-e73c-4f92-89d5-2f0c96255030', '<h1>...</h1>
 <p>...</p>
 
@@ -1043,7 +1054,7 @@ insert into submissions (id, student_id, lesson_id, exercise_id, code, status, f
 <ul>
   <li>...</li>
 </ul>
-', 'passed', '{}'::text[], 30, 2, '2026-06-11T13:12:56.516Z'),
+', 'passed', '{}'::text[], 30, 2, '2026-06-11T21:39:20.239Z'),
   ('6d7360f3-b637-46cb-824b-bc9c823aab7b', '33f939f8-52d6-4696-812f-df6e86d0208e', '1b1bbadf-f52e-4d97-811c-aa8b8104aa87', 'b1e93557-6d27-4a09-8233-120a21f111f6', '<style>
   /* اكتب قواعد التنسيق هنا */
 
@@ -1056,29 +1067,29 @@ insert into submissions (id, student_id, lesson_id, exercise_id, code, status, f
   <li>نتعلّم CSS</li>
   <li>نبني مشاريع</li>
 </ul>
-', 'in_progress', ARRAY['c-4-1']::text[], 0, 4, '2026-06-17T13:12:56.516Z'),
+', 'in_progress', ARRAY['c-4-1']::text[], 0, 4, '2026-06-17T21:39:20.239Z'),
   ('e94b69bb-3704-4c0d-821b-0fa4a204fd5c', '34f93b8b-d8c2-410d-813c-4757a0dbbec9', '161bb300-636b-4e32-8570-3d3279874132', 'ace92d78-db64-4aa4-878d-a7dc884db81c', '<h1>...</h1>
 
 <!-- اكتب قائمتك المرتّبة هنا -->
-', 'passed', '{}'::text[], 20, 2, '2026-06-04T13:12:56.516Z'),
+', 'passed', '{}'::text[], 20, 2, '2026-06-04T21:39:20.239Z'),
   ('e84b6828-bcf0-4684-84bb-5eaca53b9eac', '34f93b8b-d8c2-410d-813c-4757a0dbbec9', '191bb7b9-e957-48a9-8fb3-10f002731062', 'afe93231-6150-451b-8314-698d61139874', '<h1>...</h1>
 <p>...</p>
 
 <ol>
   <li>...</li>
 </ol>
-', 'passed', '{}'::text[], 20, 2, '2026-06-09T13:12:56.516Z'),
+', 'passed', '{}'::text[], 20, 2, '2026-06-09T21:39:20.239Z'),
   ('cbc9d56c-4994-40b4-87da-2ca28155eb62', '31f936d2-5eae-4b84-8f57-4d5690a7b256', '161bb300-636b-4e32-8570-3d3279874132', 'ace92d78-db64-4aa4-878d-a7dc884db81c', '<h1>...</h1>
 
 <!-- اكتب قائمتك المرتّبة هنا -->
-', 'passed', '{}'::text[], 20, 2, '2026-06-03T13:12:56.516Z'),
+', 'passed', '{}'::text[], 20, 2, '2026-06-03T21:39:20.239Z'),
   ('ccc9d6ff-cf80-4b2b-8349-7dd49c4a822a', '31f936d2-5eae-4b84-8f57-4d5690a7b256', '191bb7b9-e957-48a9-8fb3-10f002731062', 'afe93231-6150-451b-8314-698d61139874', '<h1>...</h1>
 <p>...</p>
 
 <ol>
   <li>...</li>
 </ol>
-', 'passed', '{}'::text[], 20, 2, '2026-06-09T13:12:56.516Z'),
+', 'passed', '{}'::text[], 20, 2, '2026-06-09T21:39:20.239Z'),
   ('cdc9d892-556c-45a2-8675-a52d023364e3', '31f936d2-5eae-4b84-8f57-4d5690a7b256', '181bb626-6f43-4320-8758-9506875ed946', 'aee9309e-e73c-4f92-89d5-2f0c96255030', '<h1>...</h1>
 <p>...</p>
 
@@ -1086,11 +1097,11 @@ insert into submissions (id, student_id, lesson_id, exercise_id, code, status, f
 <ul>
   <li>...</li>
 </ul>
-', 'passed', '{}'::text[], 30, 2, '2026-06-13T13:12:56.516Z'),
+', 'passed', '{}'::text[], 30, 2, '2026-06-13T21:39:20.239Z'),
   ('cf446959-5c25-455b-86c9-ec3fe2b69beb', '32f93865-e49a-45fb-8299-c826217937e6', '161bb300-636b-4e32-8570-3d3279874132', 'ace92d78-db64-4aa4-878d-a7dc884db81c', '<h1>...</h1>
 
 <!-- اكتب قائمتك المرتّبة هنا -->
-', 'passed', '{}'::text[], 20, 3, '2026-06-05T13:12:56.516Z'),
+', 'passed', '{}'::text[], 20, 3, '2026-06-05T21:39:20.239Z'),
   ('cc4464a0-ede8-44c0-81ac-d060ba2d1960', '32f93865-e49a-45fb-8299-c826217937e6', '1b1bbadf-f52e-4d97-811c-aa8b8104aa87', 'b1e93557-6d27-4a09-8233-120a21f111f6', '<style>
   /* اكتب قواعد التنسيق هنا */
 
@@ -1103,24 +1114,24 @@ insert into submissions (id, student_id, lesson_id, exercise_id, code, status, f
   <li>نتعلّم CSS</li>
   <li>نبني مشاريع</li>
 </ul>
-', 'passed', '{}'::text[], 30, 1, '2026-06-17T13:12:56.516Z'),
+', 'passed', '{}'::text[], 30, 1, '2026-06-17T21:39:20.239Z'),
   ('d3446fa5-73d4-4f37-85f6-fef6e4718eed', '32f93865-e49a-45fb-8299-c826217937e6', '1a1bb94c-7b1a-480e-8101-01429536715a', 'b0e933c4-f313-4480-83fa-8744a3fce844', '// أنشئ متغيّراتك هنا
 let name = "";
 
 
 // اطبعها هنا
-', 'passed', '{}'::text[], 30, 3, '2026-06-20T13:12:56.516Z'),
+', 'passed', '{}'::text[], 30, 3, '2026-06-20T21:39:20.239Z'),
   ('c22627d2-6eb5-4a02-8536-c123030dbf1d', 'a3674eb7-dabd-4175-89da-3fc27e24c02c', '161bb300-636b-4e32-8570-3d3279874132', 'ace92d78-db64-4aa4-878d-a7dc884db81c', '<h1>...</h1>
 
 <!-- اكتب قائمتك المرتّبة هنا -->
-', 'in_progress', ARRAY['c-1-1']::text[], 0, 2, '2026-06-05T13:12:56.516Z'),
+', 'in_progress', ARRAY['c-1-1']::text[], 0, 2, '2026-06-05T21:39:20.239Z'),
   ('c3262965-f4a1-4479-8787-bd1cb7c7bdde', 'a3674eb7-dabd-4175-89da-3fc27e24c02c', '191bb7b9-e957-48a9-8fb3-10f002731062', 'afe93231-6150-451b-8314-698d61139874', '<h1>...</h1>
 <p>...</p>
 
 <ol>
   <li>...</li>
 </ol>
-', 'passed', '{}'::text[], 20, 2, '2026-06-09T13:12:56.516Z'),
+', 'passed', '{}'::text[], 20, 2, '2026-06-09T21:39:20.239Z'),
   ('c02624ac-7a8d-4ef0-8455-485a43ab3839', 'a3674eb7-dabd-4175-89da-3fc27e24c02c', '181bb626-6f43-4320-8758-9506875ed946', 'aee9309e-e73c-4f92-89d5-2f0c96255030', '<h1>...</h1>
 <p>...</p>
 
@@ -1128,7 +1139,7 @@ let name = "";
 <ul>
   <li>...</li>
 </ul>
-', 'passed', '{}'::text[], 30, 2, '2026-06-12T13:12:56.516Z'),
+', 'passed', '{}'::text[], 30, 2, '2026-06-12T21:39:20.239Z'),
   ('c126263f-0079-4967-83ea-0f0a8c19f4fa', 'a3674eb7-dabd-4175-89da-3fc27e24c02c', '1b1bbadf-f52e-4d97-811c-aa8b8104aa87', 'b1e93557-6d27-4a09-8233-120a21f111f6', '<style>
   /* اكتب قواعد التنسيق هنا */
 
@@ -1141,18 +1152,18 @@ let name = "";
   <li>نتعلّم CSS</li>
   <li>نبني مشاريع</li>
 </ul>
-', 'in_progress', ARRAY['c-4-1']::text[], 0, 3, '2026-06-15T13:12:56.516Z'),
+', 'in_progress', ARRAY['c-4-1']::text[], 0, 3, '2026-06-15T21:39:20.239Z'),
   ('53fbf5b8-13dd-4838-8026-3d8067d9bdf0', 'a2674d24-60a9-4bec-83d3-189380310891', '161bb300-636b-4e32-8570-3d3279874132', 'ace92d78-db64-4aa4-878d-a7dc884db81c', '<h1>...</h1>
 
 <!-- اكتب قائمتك المرتّبة هنا -->
-', 'in_progress', ARRAY['c-1-1']::text[], 0, 4, '2026-06-03T13:12:56.516Z'),
+', 'in_progress', ARRAY['c-1-1']::text[], 0, 4, '2026-06-03T21:39:20.239Z'),
   ('54fbf74b-99c9-42af-832c-d9a1ceec589f', 'a2674d24-60a9-4bec-83d3-189380310891', '191bb7b9-e957-48a9-8fb3-10f002731062', 'afe93231-6150-451b-8314-698d61139874', '<h1>...</h1>
 <p>...</p>
 
 <ol>
   <li>...</li>
 </ol>
-', 'passed', '{}'::text[], 20, 2, '2026-06-08T13:12:56.516Z'),
+', 'passed', '{}'::text[], 20, 2, '2026-06-08T21:39:20.239Z'),
   ('55fbf8de-1fb5-4d26-8a4e-a5f875b15604', 'a2674d24-60a9-4bec-83d3-189380310891', '181bb626-6f43-4320-8758-9506875ed946', 'aee9309e-e73c-4f92-89d5-2f0c96255030', '<h1>...</h1>
 <p>...</p>
 
@@ -1160,7 +1171,7 @@ let name = "";
 <ul>
   <li>...</li>
 </ul>
-', 'passed', '{}'::text[], 30, 3, '2026-06-11T13:12:56.516Z'),
+', 'passed', '{}'::text[], 30, 3, '2026-06-11T21:39:20.239Z'),
   ('56fbfa71-a5a1-479d-8ca5-2214fc9d220e', 'a2674d24-60a9-4bec-83d3-189380310891', '1b1bbadf-f52e-4d97-811c-aa8b8104aa87', 'b1e93557-6d27-4a09-8233-120a21f111f6', '<style>
   /* اكتب قواعد التنسيق هنا */
 
@@ -1173,18 +1184,18 @@ let name = "";
   <li>نتعلّم CSS</li>
   <li>نبني مشاريع</li>
 </ul>
-', 'passed', '{}'::text[], 30, 2, '2026-06-16T13:12:56.516Z'),
+', 'passed', '{}'::text[], 30, 2, '2026-06-16T21:39:20.239Z'),
   ('f1cc7267-266e-4cdf-8285-db148183aaf4', 'a56751dd-e695-4663-83f2-57be8bfc5840', '161bb300-636b-4e32-8570-3d3279874132', 'ace92d78-db64-4aa4-878d-a7dc884db81c', '<h1>...</h1>
 
 <!-- اكتب قائمتك المرتّبة هنا -->
-', 'in_progress', ARRAY['c-1-1', 'c-1-3']::text[], 0, 2, '2026-06-03T13:12:56.516Z'),
+', 'in_progress', ARRAY['c-1-1', 'c-1-3']::text[], 0, 2, '2026-06-03T21:39:20.239Z'),
   ('f0cc70d4-ac5a-4756-8c96-77829d26782a', 'a56751dd-e695-4663-83f2-57be8bfc5840', '191bb7b9-e957-48a9-8fb3-10f002731062', 'afe93231-6150-451b-8314-698d61139874', '<h1>...</h1>
 <p>...</p>
 
 <ol>
   <li>...</li>
 </ol>
-', 'in_progress', ARRAY['c-2-1', 'c-2-3']::text[], 0, 3, '2026-06-09T13:12:56.516Z'),
+', 'in_progress', ARRAY['c-2-1', 'c-2-3']::text[], 0, 3, '2026-06-09T21:39:20.239Z'),
   ('f3cc758d-3245-41cd-83e7-65bc02612475', 'a56751dd-e695-4663-83f2-57be8bfc5840', '181bb626-6f43-4320-8758-9506875ed946', 'aee9309e-e73c-4f92-89d5-2f0c96255030', '<h1>...</h1>
 <p>...</p>
 
@@ -1192,24 +1203,24 @@ let name = "";
 <ul>
   <li>...</li>
 </ul>
-', 'passed', '{}'::text[], 30, 1, '2026-06-12T13:12:56.516Z'),
+', 'passed', '{}'::text[], 30, 1, '2026-06-12T21:39:20.239Z'),
   ('edcc6c1b-3e1d-46bb-82c2-ef5602be9d2d', 'a56751dd-e695-4663-83f2-57be8bfc5840', '1a1bb94c-7b1a-480e-8101-01429536715a', 'b0e933c4-f313-4480-83fa-8744a3fce844', '// أنشئ متغيّراتك هنا
 let name = "";
 
 
 // اطبعها هنا
-', 'in_progress', ARRAY['c-5-1']::text[], 0, 3, '2026-06-19T13:12:56.516Z'),
+', 'in_progress', ARRAY['c-5-1']::text[], 0, 3, '2026-06-19T21:39:20.239Z'),
   ('7606e892-38fe-4186-8ef8-5914af059a18', 'a467504a-6c80-40da-8371-87f7010e8212', '161bb300-636b-4e32-8570-3d3279874132', 'ace92d78-db64-4aa4-878d-a7dc884db81c', '<h1>...</h1>
 
 <!-- اكتب قائمتك المرتّبة هنا -->
-', 'passed', '{}'::text[], 20, 3, '2026-06-04T13:12:56.516Z'),
+', 'passed', '{}'::text[], 20, 3, '2026-06-04T21:39:20.239Z'),
   ('7706ea25-beea-4bfd-8361-36e2835f1662', 'a467504a-6c80-40da-8371-87f7010e8212', '191bb7b9-e957-48a9-8fb3-10f002731062', 'afe93231-6150-451b-8314-698d61139874', '<h1>...</h1>
 <p>...</p>
 
 <ol>
   <li>...</li>
 </ol>
-', 'passed', '{}'::text[], 20, 2, '2026-06-07T13:12:56.516Z'),
+', 'passed', '{}'::text[], 20, 2, '2026-06-07T21:39:20.239Z'),
   ('7406e56c-44d6-4674-80d0-a318b8dd2be0', 'a467504a-6c80-40da-8371-87f7010e8212', '181bb626-6f43-4320-8758-9506875ed946', 'aee9309e-e73c-4f92-89d5-2f0c96255030', '<h1>...</h1>
 <p>...</p>
 
@@ -1217,7 +1228,7 @@ let name = "";
 <ul>
   <li>...</li>
 </ul>
-', 'passed', '{}'::text[], 30, 1, '2026-06-12T13:12:56.516Z'),
+', 'passed', '{}'::text[], 30, 1, '2026-06-12T21:39:20.239Z'),
   ('7506e6ff-cac2-40eb-8403-b09ec3fc8f7e', 'a467504a-6c80-40da-8371-87f7010e8212', '1b1bbadf-f52e-4d97-811c-aa8b8104aa87', 'b1e93557-6d27-4a09-8233-120a21f111f6', '<style>
   /* اكتب قواعد التنسيق هنا */
 
@@ -1230,24 +1241,24 @@ let name = "";
   <li>نتعلّم CSS</li>
   <li>نبني مشاريع</li>
 </ul>
-', 'passed', '{}'::text[], 30, 3, '2026-06-16T13:12:56.516Z'),
+', 'passed', '{}'::text[], 30, 3, '2026-06-16T21:39:20.239Z'),
   ('7206e246-50ad-4b62-82ab-3924c2b4bda8', 'a467504a-6c80-40da-8371-87f7010e8212', '1a1bb94c-7b1a-480e-8101-01429536715a', 'b0e933c4-f313-4480-83fa-8744a3fce844', '// أنشئ متغيّراتك هنا
 let name = "";
 
 
 // اطبعها هنا
-', 'in_progress', ARRAY['c-5-1', 'c-5-4']::text[], 0, 4, '2026-06-21T13:12:56.516Z'),
+', 'in_progress', ARRAY['c-5-1', 'c-5-4']::text[], 0, 4, '2026-06-21T21:39:20.239Z'),
   ('83252a19-4b8f-462d-8375-5f3ccceb4504', '9f67486b-f26c-4b51-8d0b-d33a91d3e3bc', '161bb300-636b-4e32-8570-3d3279874132', 'ace92d78-db64-4aa4-878d-a7dc884db81c', '<h1>...</h1>
 
 <!-- اكتب قائمتك المرتّبة هنا -->
-', 'in_progress', ARRAY['c-1-1']::text[], 0, 2, '2026-06-05T13:12:56.516Z'),
+', 'in_progress', ARRAY['c-1-1']::text[], 0, 2, '2026-06-05T21:39:20.239Z'),
   ('82252886-d17a-40a4-835f-d82253a0192a', '9f67486b-f26c-4b51-8d0b-d33a91d3e3bc', '191bb7b9-e957-48a9-8fb3-10f002731062', 'afe93231-6150-451b-8314-698d61139874', '<h1>...</h1>
 <p>...</p>
 
 <ol>
   <li>...</li>
 </ol>
-', 'passed', '{}'::text[], 20, 3, '2026-06-09T13:12:56.516Z'),
+', 'passed', '{}'::text[], 20, 3, '2026-06-09T21:39:20.239Z'),
   ('812526f3-5766-4b1b-829b-c6218d88be20', '9f67486b-f26c-4b51-8d0b-d33a91d3e3bc', '181bb626-6f43-4320-8758-9506875ed946', 'aee9309e-e73c-4f92-89d5-2f0c96255030', '<h1>...</h1>
 <p>...</p>
 
@@ -1255,7 +1266,7 @@ let name = "";
 <ul>
   <li>...</li>
 </ul>
-', 'in_progress', ARRAY['c-3-1', 'c-3-5']::text[], 0, 5, '2026-06-13T13:12:56.516Z'),
+', 'in_progress', ARRAY['c-3-1', 'c-3-5']::text[], 0, 5, '2026-06-13T21:39:20.239Z'),
   ('80252560-dd52-4592-8d77-a0f25d77aaf2', '9f67486b-f26c-4b51-8d0b-d33a91d3e3bc', '1b1bbadf-f52e-4d97-811c-aa8b8104aa87', 'b1e93557-6d27-4a09-8233-120a21f111f6', '<style>
   /* اكتب قواعد التنسيق هنا */
 
@@ -1268,24 +1279,24 @@ let name = "";
   <li>نتعلّم CSS</li>
   <li>نبني مشاريع</li>
 </ul>
-', 'passed', '{}'::text[], 30, 1, '2026-06-17T13:12:56.516Z'),
+', 'passed', '{}'::text[], 30, 1, '2026-06-17T21:39:20.239Z'),
   ('87253065-633e-4009-81be-49f94ea63806', '9f67486b-f26c-4b51-8d0b-d33a91d3e3bc', '1a1bb94c-7b1a-480e-8101-01429536715a', 'b0e933c4-f313-4480-83fa-8744a3fce844', '// أنشئ متغيّراتك هنا
 let name = "";
 
 
 // اطبعها هنا
-', 'passed', '{}'::text[], 30, 3, '2026-06-20T13:12:56.516Z'),
+', 'passed', '{}'::text[], 30, 3, '2026-06-20T21:39:20.239Z'),
   ('a8ebef84-5e1f-4ad4-890b-8ab0070b8a58', '9e6746d8-7858-45c8-819c-0dcf016bfaca', '161bb300-636b-4e32-8570-3d3279874132', 'ace92d78-db64-4aa4-878d-a7dc884db81c', '<h1>...</h1>
 
 <!-- اكتب قائمتك المرتّبة هنا -->
-', 'passed', '{}'::text[], 20, 2, '2026-06-03T13:12:56.516Z'),
+', 'passed', '{}'::text[], 20, 2, '2026-06-03T21:39:20.239Z'),
   ('a9ebf117-e40b-454b-8de0-945c8df75662', '9e6746d8-7858-45c8-819c-0dcf016bfaca', '191bb7b9-e957-48a9-8fb3-10f002731062', 'afe93231-6150-451b-8314-698d61139874', '<h1>...</h1>
 <p>...</p>
 
 <ol>
   <li>...</li>
 </ol>
-', 'passed', '{}'::text[], 20, 2, '2026-06-09T13:12:56.516Z'),
+', 'passed', '{}'::text[], 20, 2, '2026-06-09T21:39:20.239Z'),
   ('abebf43d-efe2-4a39-8409-0e049bceee76', '9e6746d8-7858-45c8-819c-0dcf016bfaca', '1b1bbadf-f52e-4d97-811c-aa8b8104aa87', 'b1e93557-6d27-4a09-8233-120a21f111f6', '<style>
   /* اكتب قواعد التنسيق هنا */
 
@@ -1298,24 +1309,24 @@ let name = "";
   <li>نتعلّم CSS</li>
   <li>نبني مشاريع</li>
 </ul>
-', 'in_progress', ARRAY['c-4-1', 'c-4-4']::text[], 0, 4, '2026-06-17T13:12:56.516Z'),
+', 'in_progress', ARRAY['c-4-1', 'c-4-4']::text[], 0, 4, '2026-06-17T21:39:20.239Z'),
   ('a4ebe938-75ce-44b0-82ed-ad2781abaade', '9e6746d8-7858-45c8-819c-0dcf016bfaca', '1a1bb94c-7b1a-480e-8101-01429536715a', 'b0e933c4-f313-4480-83fa-8744a3fce844', '// أنشئ متغيّراتك هنا
 let name = "";
 
 
 // اطبعها هنا
-', 'passed', '{}'::text[], 30, 3, '2026-06-20T13:12:56.516Z'),
+', 'passed', '{}'::text[], 30, 3, '2026-06-20T21:39:20.239Z'),
   ('a61d9f93-70b0-4f7b-8295-26f1816cdaf0', 'a1674b91-fe44-403f-8f23-7bae9fab7bd0', '161bb300-636b-4e32-8570-3d3279874132', 'ace92d78-db64-4aa4-878d-a7dc884db81c', '<h1>...</h1>
 
 <!-- اكتب قائمتك المرتّبة هنا -->
-', 'in_progress', ARRAY['c-1-1', 'c-1-3']::text[], 0, 2, '2026-06-05T13:12:56.516Z'),
+', 'in_progress', ARRAY['c-1-1', 'c-1-3']::text[], 0, 2, '2026-06-05T21:39:20.239Z'),
   ('a51d9e00-f69b-49f2-8386-47f29bb977f2', 'a1674b91-fe44-403f-8f23-7bae9fab7bd0', '191bb7b9-e957-48a9-8fb3-10f002731062', 'afe93231-6150-451b-8314-698d61139874', '<h1>...</h1>
 <p>...</p>
 
 <ol>
   <li>...</li>
 </ol>
-', 'passed', '{}'::text[], 20, 3, '2026-06-09T13:12:56.516Z'),
+', 'passed', '{}'::text[], 20, 3, '2026-06-09T21:39:20.239Z'),
   ('a81da2b9-7c87-4469-82b6-5f93024a5472', 'a1674b91-fe44-403f-8f23-7bae9fab7bd0', '181bb626-6f43-4320-8758-9506875ed946', 'aee9309e-e73c-4f92-89d5-2f0c96255030', '<h1>...</h1>
 <p>...</p>
 
@@ -1323,20 +1334,20 @@ let name = "";
 <ul>
   <li>...</li>
 </ul>
-', 'passed', '{}'::text[], 30, 3, '2026-06-11T13:12:56.516Z'),
+', 'passed', '{}'::text[], 30, 3, '2026-06-11T21:39:20.239Z'),
   ('aa1da5df-885f-4957-8242-9c88327cdf36', 'a1674b91-fe44-403f-8f23-7bae9fab7bd0', '1a1bb94c-7b1a-480e-8101-01429536715a', 'b0e933c4-f313-4480-83fa-8744a3fce844', '// أنشئ متغيّراتك هنا
 let name = "";
 
 
 // اطبعها هنا
-', 'passed', '{}'::text[], 30, 1, '2026-06-21T13:12:56.516Z'),
+', 'passed', '{}'::text[], 30, 1, '2026-06-21T21:39:20.239Z'),
   ('a91da44c-0e4b-43ce-858a-9587eb768a81', 'a1674b91-fe44-403f-8f23-7bae9fab7bd0', '1d1bbe05-0106-4285-8c1d-3c801e22408a', 'b3e9387d-78ff-4ef7-834e-9b9762ce8b77', 'let score = 82;
 
 // اكتب الشروط هنا
 if (  ) {
 
 }
-', 'in_progress', ARRAY['c-6-1', 'c-6-5']::text[], 0, 3, '2026-06-25T13:12:56.516Z'),
+', 'in_progress', ARRAY['c-6-1', 'c-6-5']::text[], 0, 3, '2026-06-25T21:39:20.239Z'),
   ('caa7307e-8340-4422-89e7-b45c4de7b4a0', 'a06749fe-842f-4ab6-8448-b348249744b4', '181bb626-6f43-4320-8758-9506875ed946', 'aee9309e-e73c-4f92-89d5-2f0c96255030', '<h1>...</h1>
 <p>...</p>
 
@@ -1344,27 +1355,27 @@ if (  ) {
 <ul>
   <li>...</li>
 </ul>
-', 'passed', '{}'::text[], 30, 1, '2026-06-04T13:12:56.516Z'),
+', 'passed', '{}'::text[], 30, 1, '2026-06-04T21:39:20.239Z'),
   ('cba73211-092c-4e99-83d7-48378d4d380a', 'a06749fe-842f-4ab6-8448-b348249744b4', '1a1bb94c-7b1a-480e-8101-01429536715a', 'b0e933c4-f313-4480-83fa-8744a3fce844', '// أنشئ متغيّراتك هنا
 let name = "";
 
 
 // اطبعها هنا
-', 'passed', '{}'::text[], 30, 1, '2026-06-07T13:12:56.516Z'),
+', 'passed', '{}'::text[], 30, 1, '2026-06-07T21:39:20.239Z'),
   ('c8a72d58-8f18-4910-87bf-344857bf4668', 'a06749fe-842f-4ab6-8448-b348249744b4', '1d1bbe05-0106-4285-8c1d-3c801e22408a', 'b3e9387d-78ff-4ef7-834e-9b9762ce8b77', 'let score = 82;
 
 // اكتب الشروط هنا
 if (  ) {
 
 }
-', 'passed', '{}'::text[], 35, 3, '2026-06-11T13:12:56.516Z'),
+', 'passed', '{}'::text[], 35, 3, '2026-06-11T21:39:20.239Z'),
   ('c9a72eeb-1503-4387-8235-b3294deab127', 'a06749fe-842f-4ab6-8448-b348249744b4', '1c1bbc72-86f2-4cfc-8651-60f72a30e096', 'b2e936ea-feeb-496e-8c02-7f84b1d48058', 'let number = 7;
 
 // اكتب حلقتك هنا
 for (  ) {
 
 }
-', 'in_progress', ARRAY['c-7-1', 'c-7-5']::text[], 0, 5, '2026-06-17T13:12:56.516Z'),
+', 'in_progress', ARRAY['c-7-1', 'c-7-5']::text[], 0, 5, '2026-06-17T21:39:20.239Z'),
   ('d7c57205-95d0-48c9-8215-8acc6d966ace', '9b67421f-0a1b-452d-86e8-378cea583074', '181bb626-6f43-4320-8758-9506875ed946', 'aee9309e-e73c-4f92-89d5-2f0c96255030', '<h1>...</h1>
 <p>...</p>
 
@@ -1372,20 +1383,20 @@ for (  ) {
 <ul>
   <li>...</li>
 </ul>
-', 'passed', '{}'::text[], 30, 3, '2026-06-04T13:12:56.516Z'),
+', 'passed', '{}'::text[], 30, 3, '2026-06-04T21:39:20.239Z'),
   ('d6c57072-1bbc-4340-8328-64ccef28233b', '9b67421f-0a1b-452d-86e8-378cea583074', '1a1bb94c-7b1a-480e-8101-01429536715a', 'b0e933c4-f313-4480-83fa-8744a3fce844', '// أنشئ متغيّراتك هنا
 let name = "";
 
 
 // اطبعها هنا
-', 'passed', '{}'::text[], 30, 3, '2026-06-07T13:12:56.516Z'),
+', 'passed', '{}'::text[], 30, 3, '2026-06-07T21:39:20.239Z'),
   ('d5c56edf-a1a8-4db7-846d-e368776dfc96', '9b67421f-0a1b-452d-86e8-378cea583074', '1d1bbe05-0106-4285-8c1d-3c801e22408a', 'b3e9387d-78ff-4ef7-834e-9b9762ce8b77', 'let score = 82;
 
 // اكتب الشروط هنا
 if (  ) {
 
 }
-', 'in_progress', ARRAY['c-6-1']::text[], 0, 3, '2026-06-11T13:12:56.516Z'),
+', 'in_progress', ARRAY['c-6-1']::text[], 0, 3, '2026-06-11T21:39:20.239Z'),
   ('d3c56bb9-ad80-42a5-8e45-491c81458e5e', '9b67421f-0a1b-452d-86e8-378cea583074', '1f1bc12b-0cde-4773-83c5-d6582bf9d89e', 'a5e92273-84d7-43e5-813e-31962ac03658', '// 1. الرقم السري
 let secret =
 
@@ -1395,7 +1406,7 @@ function checkGuess(guess) {
 }
 
 // 3. جرّب اللعبة
-', 'passed', '{}'::text[], 50, 3, '2026-06-20T13:12:56.516Z'),
+', 'passed', '{}'::text[], 50, 3, '2026-06-20T21:39:20.239Z'),
   ('ab0984c0-a861-4d70-8368-e9b0536af230', '9a67408c-9007-4fa4-8a60-cf282a6ed030', '181bb626-6f43-4320-8758-9506875ed946', 'aee9309e-e73c-4f92-89d5-2f0c96255030', '<h1>...</h1>
 <p>...</p>
 
@@ -1403,13 +1414,13 @@ function checkGuess(guess) {
 <ul>
   <li>...</li>
 </ul>
-', 'passed', '{}'::text[], 30, 1, '2026-06-04T13:12:56.516Z'),
+', 'passed', '{}'::text[], 30, 1, '2026-06-04T21:39:20.239Z'),
   ('ac098653-2e4d-47e7-87db-b4e4cda56be3', '9a67408c-9007-4fa4-8a60-cf282a6ed030', '1a1bb94c-7b1a-480e-8101-01429536715a', 'b0e933c4-f313-4480-83fa-8744a3fce844', '// أنشئ متغيّراتك هنا
 let name = "";
 
 
 // اطبعها هنا
-', 'passed', '{}'::text[], 30, 1, '2026-06-07T13:12:56.516Z'),
+', 'passed', '{}'::text[], 30, 1, '2026-06-07T21:39:20.239Z'),
   ('af098b0c-c010-474c-8f19-1c406f1a2258', '9a67408c-9007-4fa4-8a60-cf282a6ed030', '1f1bc12b-0cde-4773-83c5-d6582bf9d89e', 'a5e92273-84d7-43e5-813e-31962ac03658', '// 1. الرقم السري
 let secret =
 
@@ -1419,7 +1430,7 @@ function checkGuess(guess) {
 }
 
 // 3. جرّب اللعبة
-', 'passed', '{}'::text[], 50, 1, '2026-06-21T13:12:56.516Z'),
+', 'passed', '{}'::text[], 50, 1, '2026-06-21T21:39:20.239Z'),
   ('483c30af-baf1-4217-8d32-2d48032e12c6', '9160769c-d757-44c6-8637-025a68b7eb62', '181bb626-6f43-4320-8758-9506875ed946', 'aee9309e-e73c-4f92-89d5-2f0c96255030', '<h1>...</h1>
 <p>...</p>
 
@@ -1427,27 +1438,27 @@ function checkGuess(guess) {
 <ul>
   <li>...</li>
 </ul>
-', 'passed', '{}'::text[], 30, 1, '2026-06-05T13:12:56.516Z'),
+', 'passed', '{}'::text[], 30, 1, '2026-06-05T21:39:20.239Z'),
   ('473c2f1c-40dd-4c8e-87e1-83928819dbaa', '9160769c-d757-44c6-8637-025a68b7eb62', '1a1bb94c-7b1a-480e-8101-01429536715a', 'b0e933c4-f313-4480-83fa-8744a3fce844', '// أنشئ متغيّراتك هنا
 let name = "";
 
 
 // اطبعها هنا
-', 'passed', '{}'::text[], 30, 2, '2026-06-07T13:12:56.516Z'),
+', 'passed', '{}'::text[], 30, 2, '2026-06-07T21:39:20.239Z'),
   ('4a3c33d5-c6c9-4705-8730-abb301105aad', '9160769c-d757-44c6-8637-025a68b7eb62', '1d1bbe05-0106-4285-8c1d-3c801e22408a', 'b3e9387d-78ff-4ef7-834e-9b9762ce8b77', 'let score = 82;
 
 // اكتب الشروط هنا
 if (  ) {
 
 }
-', 'passed', '{}'::text[], 35, 2, '2026-06-13T13:12:56.516Z'),
+', 'passed', '{}'::text[], 35, 2, '2026-06-13T21:39:20.239Z'),
   ('493c3242-4cb5-417c-8589-733e95f173be', '9160769c-d757-44c6-8637-025a68b7eb62', '1c1bbc72-86f2-4cfc-8651-60f72a30e096', 'b2e936ea-feeb-496e-8c02-7f84b1d48058', 'let number = 7;
 
 // اكتب حلقتك هنا
 for (  ) {
 
 }
-', 'in_progress', ARRAY['c-7-1']::text[], 0, 5, '2026-06-17T13:12:56.516Z'),
+', 'in_progress', ARRAY['c-7-1']::text[], 0, 5, '2026-06-17T21:39:20.239Z'),
   ('443c2a63-d2a1-4bf3-8696-2de7016dd365', '9160769c-d757-44c6-8637-025a68b7eb62', '1f1bc12b-0cde-4773-83c5-d6582bf9d89e', 'a5e92273-84d7-43e5-813e-31962ac03658', '// 1. الرقم السري
 let secret =
 
@@ -1457,7 +1468,7 @@ function checkGuess(guess) {
 }
 
 // 3. جرّب اللعبة
-', 'passed', '{}'::text[], 50, 1, '2026-06-21T13:12:56.516Z'),
+', 'passed', '{}'::text[], 50, 1, '2026-06-21T21:39:20.239Z'),
   ('732eb4eb-895c-47d9-858d-8ccefc8b7cc4', '9260782f-5d43-4f3d-830d-cb8eeefa3b76', '181bb626-6f43-4320-8758-9506875ed946', 'aee9309e-e73c-4f92-89d5-2f0c96255030', '<h1>...</h1>
 <p>...</p>
 
@@ -1465,27 +1476,27 @@ function checkGuess(guess) {
 <ul>
   <li>...</li>
 </ul>
-', 'passed', '{}'::text[], 30, 3, '2026-06-04T13:12:56.516Z'),
+', 'passed', '{}'::text[], 30, 3, '2026-06-04T21:39:20.239Z'),
   ('722eb358-0f48-4250-8d66-2108817745a8', '9260782f-5d43-4f3d-830d-cb8eeefa3b76', '1a1bb94c-7b1a-480e-8101-01429536715a', 'b0e933c4-f313-4480-83fa-8744a3fce844', '// أنشئ متغيّراتك هنا
 let name = "";
 
 
 // اطبعها هنا
-', 'passed', '{}'::text[], 30, 2, '2026-06-09T13:12:56.516Z'),
+', 'passed', '{}'::text[], 30, 2, '2026-06-09T21:39:20.239Z'),
   ('752eb811-9534-4cc7-81fe-51b2a0a6314d', '9260782f-5d43-4f3d-830d-cb8eeefa3b76', '1d1bbe05-0106-4285-8c1d-3c801e22408a', 'b3e9387d-78ff-4ef7-834e-9b9762ce8b77', 'let score = 82;
 
 // اكتب الشروط هنا
 if (  ) {
 
 }
-', 'in_progress', ARRAY['c-6-1', 'c-6-5']::text[], 0, 2, '2026-06-13T13:12:56.516Z'),
+', 'in_progress', ARRAY['c-6-1', 'c-6-5']::text[], 0, 2, '2026-06-13T21:39:20.239Z'),
   ('742eb67e-1b20-473e-8f0e-91408f4eddbc', '9260782f-5d43-4f3d-830d-cb8eeefa3b76', '1c1bbc72-86f2-4cfc-8651-60f72a30e096', 'b2e936ea-feeb-496e-8c02-7f84b1d48058', 'let number = 7;
 
 // اكتب حلقتك هنا
 for (  ) {
 
 }
-', 'in_progress', ARRAY['c-7-1', 'c-7-5']::text[], 0, 3, '2026-06-15T13:12:56.516Z'),
+', 'in_progress', ARRAY['c-7-1', 'c-7-5']::text[], 0, 3, '2026-06-15T21:39:20.239Z'),
   ('772ebb37-a10b-41b5-829d-ab57e183aace', '9260782f-5d43-4f3d-830d-cb8eeefa3b76', '1f1bc12b-0cde-4773-83c5-d6582bf9d89e', 'a5e92273-84d7-43e5-813e-31962ac03658', '// 1. الرقم السري
 let secret =
 
@@ -1495,7 +1506,7 @@ function checkGuess(guess) {
 }
 
 // 3. جرّب اللعبة
-', 'passed', '{}'::text[], 50, 2, '2026-06-19T13:12:56.516Z'),
+', 'passed', '{}'::text[], 50, 2, '2026-06-19T21:39:20.239Z'),
   ('d6eb1e9c-9bed-4c80-8d06-221c72d85b1c', '936079c2-e32f-49b4-804f-7076768f8376', '181bb626-6f43-4320-8758-9506875ed946', 'aee9309e-e73c-4f92-89d5-2f0c96255030', '<h1>...</h1>
 <p>...</p>
 
@@ -1503,20 +1514,20 @@ function checkGuess(guess) {
 <ul>
   <li>...</li>
 </ul>
-', 'in_progress', ARRAY['c-3-1', 'c-3-5']::text[], 0, 3, '2026-06-04T13:12:56.516Z'),
+', 'in_progress', ARRAY['c-3-1', 'c-3-5']::text[], 0, 3, '2026-06-04T21:39:20.239Z'),
   ('d7eb202f-21d9-46f7-89cd-d928f9c42726', '936079c2-e32f-49b4-804f-7076768f8376', '1a1bb94c-7b1a-480e-8101-01429536715a', 'b0e933c4-f313-4480-83fa-8744a3fce844', '// أنشئ متغيّراتك هنا
 let name = "";
 
 
 // اطبعها هنا
-', 'passed', '{}'::text[], 30, 2, '2026-06-07T13:12:56.516Z'),
+', 'passed', '{}'::text[], 30, 2, '2026-06-07T21:39:20.239Z'),
   ('d8eb21c2-a7c4-416e-8f2f-f0ac80aff330', '936079c2-e32f-49b4-804f-7076768f8376', '1d1bbe05-0106-4285-8c1d-3c801e22408a', 'b3e9387d-78ff-4ef7-834e-9b9762ce8b77', 'let score = 82;
 
 // اكتب الشروط هنا
 if (  ) {
 
 }
-', 'passed', '{}'::text[], 35, 3, '2026-06-11T13:12:56.516Z'),
+', 'passed', '{}'::text[], 35, 3, '2026-06-11T21:39:20.239Z'),
   ('d2eb1850-b39c-465c-8177-7e0c86877eac', '936079c2-e32f-49b4-804f-7076768f8376', '1f1bc12b-0cde-4773-83c5-d6582bf9d89e', 'a5e92273-84d7-43e5-813e-31962ac03658', '// 1. الرقم السري
 let secret =
 
@@ -1526,7 +1537,7 @@ function checkGuess(guess) {
 }
 
 // 3. جرّب اللعبة
-', 'in_progress', ARRAY['c-8-1', 'c-8-5']::text[], 0, 4, '2026-06-19T13:12:56.516Z'),
+', 'in_progress', ARRAY['c-8-1', 'c-8-5']::text[], 0, 4, '2026-06-19T21:39:20.239Z'),
   ('a613bbdd-ae7d-4127-886e-0afa54916d04', '94607b55-691a-442b-8285-5082fd7b4f80', '181bb626-6f43-4320-8758-9506875ed946', 'aee9309e-e73c-4f92-89d5-2f0c96255030', '<h1>...</h1>
 <p>...</p>
 
@@ -1534,20 +1545,20 @@ function checkGuess(guess) {
 <ul>
   <li>...</li>
 </ul>
-', 'passed', '{}'::text[], 30, 3, '2026-06-05T13:12:56.516Z'),
+', 'passed', '{}'::text[], 30, 3, '2026-06-05T21:39:20.239Z'),
   ('a513ba4a-3469-4b9e-86e8-53e2cd97d35e', '94607b55-691a-442b-8285-5082fd7b4f80', '1a1bb94c-7b1a-480e-8101-01429536715a', 'b0e933c4-f313-4480-83fa-8744a3fce844', '// أنشئ متغيّراتك هنا
 let name = "";
 
 
 // اطبعها هنا
-', 'passed', '{}'::text[], 30, 1, '2026-06-07T13:12:56.516Z'),
+', 'passed', '{}'::text[], 30, 1, '2026-06-07T21:39:20.239Z'),
   ('a413b8b7-ba55-4615-8e46-fea25e68fecc', '94607b55-691a-442b-8285-5082fd7b4f80', '1d1bbe05-0106-4285-8c1d-3c801e22408a', 'b3e9387d-78ff-4ef7-834e-9b9762ce8b77', 'let score = 82;
 
 // اكتب الشروط هنا
 if (  ) {
 
 }
-', 'in_progress', ARRAY['c-6-1']::text[], 0, 2, '2026-06-13T13:12:56.516Z'),
+', 'in_progress', ARRAY['c-6-1']::text[], 0, 2, '2026-06-13T21:39:20.239Z'),
   ('a213b591-c62c-4b03-843f-6e9268409094', '94607b55-691a-442b-8285-5082fd7b4f80', '1f1bc12b-0cde-4773-83c5-d6582bf9d89e', 'a5e92273-84d7-43e5-813e-31962ac03658', '// 1. الرقم السري
 let secret =
 
@@ -1557,7 +1568,7 @@ function checkGuess(guess) {
 }
 
 // 3. جرّب اللعبة
-', 'passed', '{}'::text[], 50, 3, '2026-06-19T13:12:56.516Z'),
+', 'passed', '{}'::text[], 50, 3, '2026-06-19T21:39:20.239Z'),
   ('a013b26b-d204-4ff1-8217-dd9a7218225c', '94607b55-691a-442b-8285-5082fd7b4f80', 'fd9b1490-b34e-438e-8ed5-971eb0e9981e', '7b124858-e5e3-408c-8610-e672c60f618e', '<h1>طلبي الممتاز</h1>
 
 <ul>
@@ -1568,7 +1579,7 @@ function checkGuess(guess) {
 </ul>
 
 <p>الطلب الكامل: ...</p>
-', 'passed', '{}'::text[], 30, 1, '2026-06-27T13:12:56.516Z'),
+', 'passed', '{}'::text[], 30, 1, '2026-06-27T21:39:20.239Z'),
   ('f8f61176-c10e-45ce-89f8-34b8ba043744', '8d607050-ef06-4ea2-8266-eef27c670ef2', '181bb626-6f43-4320-8758-9506875ed946', 'aee9309e-e73c-4f92-89d5-2f0c96255030', '<h1>...</h1>
 <p>...</p>
 
@@ -1576,104 +1587,104 @@ function checkGuess(guess) {
 <ul>
   <li>...</li>
 </ul>
-', 'passed', '{}'::text[], 30, 1, '2026-06-05T13:12:56.516Z'),
+', 'passed', '{}'::text[], 30, 1, '2026-06-05T21:39:20.239Z'),
   ('f9f61309-46f9-4045-840f-01cb440f0034', '8d607050-ef06-4ea2-8266-eef27c670ef2', '1a1bb94c-7b1a-480e-8101-01429536715a', 'b0e933c4-f313-4480-83fa-8744a3fce844', '// أنشئ متغيّراتك هنا
 let name = "";
 
 
 // اطبعها هنا
-', 'passed', '{}'::text[], 30, 3, '2026-06-07T13:12:56.516Z'),
+', 'passed', '{}'::text[], 30, 3, '2026-06-07T21:39:20.239Z'),
   ('f6f60e50-cce5-4abc-8a13-b4ecc3dbc90c', '8d607050-ef06-4ea2-8266-eef27c670ef2', '1d1bbe05-0106-4285-8c1d-3c801e22408a', 'b3e9387d-78ff-4ef7-834e-9b9762ce8b77', 'let score = 82;
 
 // اكتب الشروط هنا
 if (  ) {
 
 }
-', 'passed', '{}'::text[], 35, 3, '2026-06-13T13:12:56.516Z')
+', 'passed', '{}'::text[], 35, 3, '2026-06-13T21:39:20.239Z')
 on conflict (student_id, lesson_id) do nothing;
 
 -- ── Quiz attempts ──────────────────────────────────────────────────────────
 insert into quiz_attempts (id, quiz_id, student_id, answers, score, max_score, submitted_at) values
-  ('6843328f-91ae-4b73-8612-7604f9f1ee02', '173b252f-f2db-49ab-81a1-f137c0a16eed', '8135772c-1a49-471c-8648-3cfd09b7ebe4', '{}'::jsonb, 20, 30, '2026-06-05T13:12:56.516Z'),
-  ('674330fc-179a-45ea-80d9-b5167eddb6e6', '183b26c2-78c7-4422-80fc-b2e09102bae4', '8135772c-1a49-471c-8648-3cfd09b7ebe4', '{}'::jsonb, 20, 30, '2026-06-09T13:12:56.516Z'),
-  ('6a4335b5-9d86-4061-883a-9a2c07c98616', '193b2855-feb3-4e99-8187-7893417ee86e', '8135772c-1a49-471c-8648-3cfd09b7ebe4', '{}'::jsonb, 30, 30, '2026-06-13T13:12:56.516Z'),
-  ('69433422-2372-4ad8-8a31-2efa8cb54efa', '123b1d50-849f-4910-8695-bcbc096da466', '8135772c-1a49-471c-8648-3cfd09b7ebe4', '{}'::jsonb, 20, 30, '2026-06-17T13:12:56.516Z'),
-  ('4c1151b3-2a2a-4a91-863b-ab22763c4c44', '183b26c2-78c7-4422-80fc-b2e09102bae4', '37f94044-3b27-4cba-8cde-fcfe7320fcfe', '{}'::jsonb, 30, 30, '2026-06-09T13:12:56.516Z'),
-  ('4d115346-b016-4508-82f8-69b2fd28184e', '193b2855-feb3-4e99-8187-7893417ee86e', '37f94044-3b27-4cba-8cde-fcfe7320fcfe', '{}'::jsonb, 20, 30, '2026-06-13T13:12:56.516Z'),
-  ('4e1154d9-3602-4f7f-8813-dba68413e458', '123b1d50-849f-4910-8695-bcbc096da466', '37f94044-3b27-4cba-8cde-fcfe7320fcfe', '{}'::jsonb, 30, 30, '2026-06-17T13:12:56.516Z'),
-  ('99eb0501-b6cf-44c1-8f24-a1c050baa9c2', '173b252f-f2db-49ab-81a1-f137c0a16eed', '38f941d7-c113-4731-8615-391afa0cc908', '{}'::jsonb, 30, 30, '2026-06-05T13:12:56.516Z'),
-  ('96eb0048-4893-4426-8218-7fb92df7e046', '123b1d50-849f-4910-8695-bcbc096da466', '38f941d7-c113-4731-8615-391afa0cc908', '{}'::jsonb, 30, 30, '2026-06-17T13:12:56.516Z'),
-  ('8cccc37a-c960-4968-85ac-da12562cdce2', '173b252f-f2db-49ab-81a1-f137c0a16eed', '35f93d1e-46ff-41a8-8306-6cb67cf88ec6', '{}'::jsonb, 30, 30, '2026-06-05T13:12:56.516Z'),
-  ('8dccc50d-4f4b-43df-83d7-8d92edd18a8e', '183b26c2-78c7-4422-80fc-b2e09102bae4', '35f93d1e-46ff-41a8-8306-6cb67cf88ec6', '{}'::jsonb, 30, 30, '2026-06-09T13:12:56.516Z'),
-  ('8accc054-d537-4e56-8ffb-6e0260046eaa', '193b2855-feb3-4e99-8187-7893417ee86e', '35f93d1e-46ff-41a8-8306-6cb67cf88ec6', '{}'::jsonb, 20, 30, '2026-06-13T13:12:56.516Z'),
-  ('bbf5f7db-dbf0-4e0f-8005-79d497e685ea', '173b252f-f2db-49ab-81a1-f137c0a16eed', '36f93eb1-cceb-4c1f-85ed-dd5203e45ad0', '{}'::jsonb, 20, 30, '2026-06-05T13:12:56.516Z'),
-  ('baf5f648-61dc-4886-824d-651321cd24ec', '183b26c2-78c7-4422-80fc-b2e09102bae4', '36f93eb1-cceb-4c1f-85ed-dd5203e45ad0', '{}'::jsonb, 20, 30, '2026-06-09T13:12:56.516Z'),
-  ('bcf5f96e-6db3-4d74-82eb-9ebe62aa9e6e', '123b1d50-849f-4910-8695-bcbc096da466', '36f93eb1-cceb-4c1f-85ed-dd5203e45ad0', '{}'::jsonb, 20, 30, '2026-06-17T13:12:56.516Z'),
-  ('a0b1999f-746c-4d2d-82b2-2ab4e151e66c', '183b26c2-78c7-4422-80fc-b2e09102bae4', '33f939f8-52d6-4696-812f-df6e86d0208e', '{}'::jsonb, 30, 30, '2026-06-09T13:12:56.516Z'),
-  ('a2b19cc5-8044-421b-82f5-fede22f5fee0', '123b1d50-849f-4910-8695-bcbc096da466', '33f939f8-52d6-4696-812f-df6e86d0208e', '{}'::jsonb, 30, 30, '2026-06-17T13:12:56.516Z'),
-  ('eedafecd-0111-475d-8103-47670efec762', '173b252f-f2db-49ab-81a1-f137c0a16eed', '34f93b8b-d8c2-410d-813c-4757a0dbbec9', '{}'::jsonb, 30, 30, '2026-06-05T13:12:56.516Z'),
-  ('ebdafa14-92d4-46c2-890e-2cd67eafd0d6', '123b1d50-849f-4910-8695-bcbc096da466', '34f93b8b-d8c2-410d-813c-4757a0dbbec9', '{}'::jsonb, 20, 30, '2026-06-17T13:12:56.516Z'),
-  ('3f1ded80-1f79-40f2-8064-6d725e976e72', '193b2855-feb3-4e99-8187-7893417ee86e', '31f936d2-5eae-4b84-8f57-4d5690a7b256', '{}'::jsonb, 20, 30, '2026-06-13T13:12:56.516Z'),
-  ('401def13-a565-4b69-81a8-75b86e5833a7', '123b1d50-849f-4910-8695-bcbc096da466', '31f936d2-5eae-4b84-8f57-4d5690a7b256', '{}'::jsonb, 30, 30, '2026-06-17T13:12:56.516Z'),
-  ('8f9707b4-ac1e-4b22-8389-2c963bb532d6', '183b26c2-78c7-4422-80fc-b2e09102bae4', '32f93865-e49a-45fb-8299-c826217937e6', '{}'::jsonb, 20, 30, '2026-06-09T13:12:56.516Z'),
-  ('91970ada-b7f5-4010-8662-caca498ccaea', '123b1d50-849f-4910-8695-bcbc096da466', '32f93865-e49a-45fb-8299-c826217937e6', '{}'::jsonb, 20, 30, '2026-06-17T13:12:56.516Z'),
-  ('8c9702fb-3de1-4a87-84e8-97784ca788d8', '133b1ee3-0a8a-4387-89b1-ed641dc6126a', '32f93865-e49a-45fb-8299-c826217937e6', '{}'::jsonb, 20, 30, '2026-06-21T13:12:56.516Z'),
-  ('8b970168-c3cd-44fe-885a-55964f645666', '143b2076-9076-4dfe-87bb-26278a4b1de7', '32f93865-e49a-45fb-8299-c826217937e6', '{}'::jsonb, 10, 30, '2026-06-25T13:12:56.516Z'),
-  ('7502f92b-beae-4fc9-8345-3991e33b198f', '183b26c2-78c7-4422-80fc-b2e09102bae4', 'a3674eb7-dabd-4175-89da-3fc27e24c02c', '{}'::jsonb, 20, 30, '2026-06-09T13:12:56.516Z'),
-  ('7602fabe-449a-4a40-8298-90feba9d64fe', '193b2855-feb3-4e99-8187-7893417ee86e', 'a3674eb7-dabd-4175-89da-3fc27e24c02c', '{}'::jsonb, 30, 30, '2026-06-13T13:12:56.516Z'),
-  ('92bc6b6d-c336-44df-818a-9fb255f3604c', '183b26c2-78c7-4422-80fc-b2e09102bae4', 'a2674d24-60a9-4bec-83d3-189380310891', '{}'::jsonb, 20, 30, '2026-06-09T13:12:56.516Z'),
-  ('8dbc638e-54fa-4444-826b-9c836e2b6b7d', '133b1ee3-0a8a-4387-89b1-ed641dc6126a', 'a2674d24-60a9-4bec-83d3-189380310891', '{}'::jsonb, 30, 30, '2026-06-21T13:12:56.516Z'),
-  ('9ddaa9ce-d5c7-4986-881d-c04873a21354', '183b26c2-78c7-4422-80fc-b2e09102bae4', 'a56751dd-e695-4663-83f2-57be8bfc5840', '{}'::jsonb, 20, 30, '2026-06-09T13:12:56.516Z'),
-  ('cec2f880-626c-43b6-8535-114ca312f0c3', '173b252f-f2db-49ab-81a1-f137c0a16eed', 'a467504a-6c80-40da-8371-87f7010e8212', '{}'::jsonb, 30, 30, '2026-06-05T13:12:56.516Z'),
-  ('cfc2fa13-e857-4e2d-8795-243eb81ad840', '183b26c2-78c7-4422-80fc-b2e09102bae4', 'a467504a-6c80-40da-8371-87f7010e8212', '{}'::jsonb, 30, 30, '2026-06-09T13:12:56.516Z'),
-  ('d0c2fba6-6e43-48a4-8417-eacfe3f06a44', '193b2855-feb3-4e99-8187-7893417ee86e', 'a467504a-6c80-40da-8371-87f7010e8212', '{}'::jsonb, 20, 30, '2026-06-13T13:12:56.516Z'),
-  ('d2c2fecc-7a1b-4d92-8572-63ca24cde3c5', '133b1ee3-0a8a-4387-89b1-ed641dc6126a', 'a467504a-6c80-40da-8371-87f7010e8212', '{}'::jsonb, 30, 30, '2026-06-21T13:12:56.516Z'),
-  ('6bf5a46f-74fc-485d-8f09-2c32e0f22ccc', '173b252f-f2db-49ab-81a1-f137c0a16eed', '9f67486b-f26c-4b51-8d0b-d33a91d3e3bc', '{}'::jsonb, 20, 30, '2026-06-05T13:12:56.516Z'),
-  ('6af5a2dc-fae8-42d4-86fe-20ff865ddf5b', '183b26c2-78c7-4422-80fc-b2e09102bae4', '9f67486b-f26c-4b51-8d0b-d33a91d3e3bc', '{}'::jsonb, 30, 30, '2026-06-09T13:12:56.516Z'),
-  ('67f59e23-8cab-4239-814a-1d3e6f4a1505', '133b1ee3-0a8a-4387-89b1-ed641dc6126a', '9f67486b-f26c-4b51-8d0b-d33a91d3e3bc', '{}'::jsonb, 20, 30, '2026-06-21T13:12:56.516Z'),
-  ('460d9706-878c-4d04-83e7-e95fecd9a940', '173b252f-f2db-49ab-81a1-f137c0a16eed', '9e6746d8-7858-45c8-819c-0dcf016bfaca', '{}'::jsonb, 30, 30, '2026-06-05T13:12:56.516Z'),
-  ('470d9899-0d78-477b-8a75-5fe254866014', '183b26c2-78c7-4422-80fc-b2e09102bae4', '9e6746d8-7858-45c8-819c-0dcf016bfaca', '{}'::jsonb, 10, 30, '2026-06-09T13:12:56.516Z'),
-  ('440d93e0-9364-41f2-8289-6fdeed77225d', '193b2855-feb3-4e99-8187-7893417ee86e', '9e6746d8-7858-45c8-819c-0dcf016bfaca', '{}'::jsonb, 20, 30, '2026-06-13T13:12:56.516Z'),
-  ('450d9573-1950-4c69-8c5d-c91a5e5df1dc', '123b1d50-849f-4910-8695-bcbc096da466', '9e6746d8-7858-45c8-819c-0dcf016bfaca', '{}'::jsonb, 20, 30, '2026-06-17T13:12:56.516Z'),
-  ('f18d6f1a-2009-4c22-82e7-bacc81196ab3', '183b26c2-78c7-4422-80fc-b2e09102bae4', 'a1674b91-fe44-403f-8f23-7bae9fab7bd0', '{}'::jsonb, 20, 30, '2026-06-09T13:12:56.516Z'),
-  ('ee8d6a61-b1cc-4b87-8f41-f1e6a05a05e8', '133b1ee3-0a8a-4387-89b1-ed641dc6126a', 'a1674b91-fe44-403f-8f23-7bae9fab7bd0', '{}'::jsonb, 20, 30, '2026-06-21T13:12:56.516Z'),
-  ('a36409ec-acad-4652-8fc9-efbe5011f03e', '193b2855-feb3-4e99-8187-7893417ee86e', 'a06749fe-842f-4ab6-8448-b348249744b4', '{}'::jsonb, 20, 30, '2026-06-05T13:12:56.516Z'),
-  ('a4640b7f-3299-40c9-8690-2444ad6fdbc4', '133b1ee3-0a8a-4387-89b1-ed641dc6126a', 'a06749fe-842f-4ab6-8448-b348249744b4', '{}'::jsonb, 20, 30, '2026-06-09T13:12:56.516Z'),
-  ('9f6403a0-c45d-402e-8b39-138e63c113ce', '1e3b3034-9c4e-42ec-87d8-a9d28ba89832', 'a06749fe-842f-4ab6-8448-b348249744b4', '{}'::jsonb, 20, 30, '2026-06-21T13:12:56.516Z'),
-  ('a0640533-4a48-4aa5-815d-3206aeaacdfd', '1f3b31c7-223a-4d63-8d01-2ca441754f2a', 'a06749fe-842f-4ab6-8448-b348249744b4', '{}'::jsonb, 30, 30, '2026-06-25T13:12:56.516Z'),
-  ('a16406c6-d034-451c-8150-a3da7198abe2', 'b11b6fcd-647a-42cd-82a9-e33001596129', 'a06749fe-842f-4ab6-8448-b348249744b4', '{}'::jsonb, 30, 30, '2026-06-29T13:12:56.516Z'),
-  ('c0e59e3b-bf3e-4af9-8fdb-c4c28023f934', '193b2855-feb3-4e99-8187-7893417ee86e', '9b67421f-0a1b-452d-86e8-378cea583074', '{}'::jsonb, 10, 30, '2026-06-05T13:12:56.516Z'),
-  ('bfe59ca8-452a-4570-8530-4628050fc218', '133b1ee3-0a8a-4387-89b1-ed641dc6126a', '9b67421f-0a1b-452d-86e8-378cea583074', '{}'::jsonb, 30, 30, '2026-06-09T13:12:56.516Z'),
-  ('c2e5a161-cb15-4fe7-89f0-4e868dfb9148', '143b2076-9076-4dfe-87bb-26278a4b1de7', '9b67421f-0a1b-452d-86e8-378cea583074', '{}'::jsonb, 30, 30, '2026-06-13T13:12:56.516Z'),
-  ('c1e59fce-5101-4a5e-86f1-bda7012e75a2', '153b2209-1662-4875-8359-aa7c2b9daa7e', '9b67421f-0a1b-452d-86e8-378cea583074', '{}'::jsonb, 30, 30, '2026-06-17T13:12:56.516Z'),
-  ('c6e5a7ad-e2c5-49c3-8420-be6ea9aac170', 'b11b6fcd-647a-42cd-82a9-e33001596129', '9b67421f-0a1b-452d-86e8-378cea583074', '{}'::jsonb, 20, 30, '2026-06-29T13:12:56.516Z'),
-  ('99c05c52-d1ce-4fa0-880e-93f26b8f2bf2', '193b2855-feb3-4e99-8187-7893417ee86e', '9a67408c-9007-4fa4-8a60-cf282a6ed030', '{}'::jsonb, 30, 30, '2026-06-05T13:12:56.516Z'),
-  ('9ac05de5-57ba-4a17-8328-5380ef27af7f', '133b1ee3-0a8a-4387-89b1-ed641dc6126a', '9a67408c-9007-4fa4-8a60-cf282a6ed030', '{}'::jsonb, 30, 30, '2026-06-09T13:12:56.516Z'),
-  ('97c0592c-dda6-448e-8a66-3da27566bdba', '143b2076-9076-4dfe-87bb-26278a4b1de7', '9a67408c-9007-4fa4-8a60-cf282a6ed030', '{}'::jsonb, 10, 30, '2026-06-13T13:12:56.516Z'),
-  ('95c05606-e97d-497c-8cbd-af7a7f3e4f82', '1e3b3034-9c4e-42ec-87d8-a9d28ba89832', '9a67408c-9007-4fa4-8a60-cf282a6ed030', '{}'::jsonb, 30, 30, '2026-06-21T13:12:56.516Z'),
-  ('96c05799-6f69-43f3-8656-6b96062a1b8c', '1f3b31c7-223a-4d63-8d01-2ca441754f2a', '9a67408c-9007-4fa4-8a60-cf282a6ed030', '{}'::jsonb, 30, 30, '2026-06-25T13:12:56.516Z'),
-  ('a5de9c46-6a4b-4ebe-8306-a6d081029ab0', '133b1ee3-0a8a-4387-89b1-ed641dc6126a', '9160769c-d757-44c6-8637-025a68b7eb62', '{}'::jsonb, 30, 30, '2026-06-09T13:12:56.516Z'),
-  ('a4de9ab3-f036-4935-84e8-4386951573e8', '143b2076-9076-4dfe-87bb-26278a4b1de7', '9160769c-d757-44c6-8637-025a68b7eb62', '{}'::jsonb, 30, 30, '2026-06-13T13:12:56.516Z'),
-  ('a3de9920-7622-43ac-82a0-3c5741a013cc', '153b2209-1662-4875-8359-aa7c2b9daa7e', '9160769c-d757-44c6-8637-025a68b7eb62', '{}'::jsonb, 10, 30, '2026-06-17T13:12:56.516Z'),
-  ('a8dea0ff-07e6-4311-850c-75c12b0c4a41', 'b11b6fcd-647a-42cd-82a9-e33001596129', '9160769c-d757-44c6-8637-025a68b7eb62', '{}'::jsonb, 30, 30, '2026-06-29T13:12:56.516Z'),
-  ('2f9ff749-b2ca-4a09-862a-a22c0e26a215', '193b2855-feb3-4e99-8187-7893417ee86e', '9260782f-5d43-4f3d-830d-cb8eeefa3b76', '{}'::jsonb, 20, 30, '2026-06-05T13:12:56.516Z'),
-  ('2d9ff423-bea1-4ef7-86cc-1b52cec41b31', '143b2076-9076-4dfe-87bb-26278a4b1de7', '9260782f-5d43-4f3d-830d-cb8eeefa3b76', '{}'::jsonb, 30, 30, '2026-06-13T13:12:56.516Z'),
-  ('2c9ff290-448d-496e-8812-7bfe712d7bfe', '153b2209-1662-4875-8359-aa7c2b9daa7e', '9260782f-5d43-4f3d-830d-cb8eeefa3b76', '{}'::jsonb, 20, 30, '2026-06-17T13:12:56.516Z'),
-  ('339ffd95-ca79-43e5-8619-5190fe19517a', '1e3b3034-9c4e-42ec-87d8-a9d28ba89832', '9260782f-5d43-4f3d-830d-cb8eeefa3b76', '{}'::jsonb, 30, 30, '2026-06-21T13:12:56.516Z'),
-  ('a3205002-c55a-4eb0-867a-ceb2687aeeb2', '193b2855-feb3-4e99-8187-7893417ee86e', '936079c2-e32f-49b4-804f-7076768f8376', '{}'::jsonb, 20, 30, '2026-06-05T13:12:56.516Z'),
-  ('a4205195-4b46-4927-8109-9c74eef66bab', '133b1ee3-0a8a-4387-89b1-ed641dc6126a', '936079c2-e32f-49b4-804f-7076768f8376', '{}'::jsonb, 30, 30, '2026-06-09T13:12:56.516Z'),
-  ('a1204cdc-d132-439e-8012-7f427252807a', '143b2076-9076-4dfe-87bb-26278a4b1de7', '936079c2-e32f-49b4-804f-7076768f8376', '{}'::jsonb, 10, 30, '2026-06-13T13:12:56.516Z'),
-  ('a2204e6f-571d-4e15-8ac2-4f86f93e4c84', '153b2209-1662-4875-8359-aa7c2b9daa7e', '936079c2-e32f-49b4-804f-7076768f8376', '{}'::jsonb, 30, 30, '2026-06-17T13:12:56.516Z'),
-  ('a0204b49-62f5-4303-83d2-a27b60315de4', '1f3b31c7-223a-4d63-8d01-2ca441754f2a', '936079c2-e32f-49b4-804f-7076768f8376', '{}'::jsonb, 30, 30, '2026-06-25T13:12:56.516Z'),
-  ('9d204690-e8e1-4d7a-85c1-1bea8601a40a', 'b11b6fcd-647a-42cd-82a9-e33001596129', '936079c2-e32f-49b4-804f-7076768f8376', '{}'::jsonb, 30, 30, '2026-06-29T13:12:56.516Z'),
-  ('1da8a557-d7eb-4357-835b-c4a00f593b8a', '193b2855-feb3-4e99-8187-7893417ee86e', '94607b55-691a-442b-8285-5082fd7b4f80', '{}'::jsonb, 30, 30, '2026-06-05T13:12:56.516Z'),
-  ('1ca8a3c4-5dd6-4dce-817e-7e0a7a7f8192', '133b1ee3-0a8a-4387-89b1-ed641dc6126a', '94607b55-691a-442b-8285-5082fd7b4f80', '{}'::jsonb, 30, 30, '2026-06-09T13:12:56.516Z'),
-  ('0076c2e8-ea7b-47fe-815f-2baeaeaf24ae', '193b2855-feb3-4e99-8187-7893417ee86e', '8d607050-ef06-4ea2-8266-eef27c670ef2', '{}'::jsonb, 30, 30, '2026-06-05T13:12:56.516Z'),
-  ('0176c47b-7067-4275-8111-960e71de16f0', '133b1ee3-0a8a-4387-89b1-ed641dc6126a', '8d607050-ef06-4ea2-8266-eef27c670ef2', '{}'::jsonb, 30, 30, '2026-06-09T13:12:56.516Z'),
-  ('0276c60e-f653-4cec-8bda-251ef8c9e2fa', '143b2076-9076-4dfe-87bb-26278a4b1de7', '8d607050-ef06-4ea2-8266-eef27c670ef2', '{}'::jsonb, 30, 30, '2026-06-13T13:12:56.516Z'),
-  ('0476c934-022a-41da-865c-78ee06a17b0e', '1e3b3034-9c4e-42ec-87d8-a9d28ba89832', '8d607050-ef06-4ea2-8266-eef27c670ef2', '{}'::jsonb, 10, 30, '2026-06-21T13:12:56.516Z'),
-  ('0576cac7-8816-4c51-8729-f496a8d8d471', '1f3b31c7-223a-4d63-8d01-2ca441754f2a', '8d607050-ef06-4ea2-8266-eef27c670ef2', '{}'::jsonb, 10, 30, '2026-06-25T13:12:56.516Z'),
-  ('0676cc5a-0e02-46c8-8874-8a9214791322', 'b11b6fcd-647a-42cd-82a9-e33001596129', '8d607050-ef06-4ea2-8266-eef27c670ef2', '{}'::jsonb, 10, 30, '2026-06-29T13:12:56.516Z')
+  ('6843328f-91ae-4b73-8612-7604f9f1ee02', '173b252f-f2db-49ab-81a1-f137c0a16eed', '8135772c-1a49-471c-8648-3cfd09b7ebe4', '{}'::jsonb, 20, 30, '2026-06-05T21:39:20.239Z'),
+  ('674330fc-179a-45ea-80d9-b5167eddb6e6', '183b26c2-78c7-4422-80fc-b2e09102bae4', '8135772c-1a49-471c-8648-3cfd09b7ebe4', '{}'::jsonb, 20, 30, '2026-06-09T21:39:20.239Z'),
+  ('6a4335b5-9d86-4061-883a-9a2c07c98616', '193b2855-feb3-4e99-8187-7893417ee86e', '8135772c-1a49-471c-8648-3cfd09b7ebe4', '{}'::jsonb, 30, 30, '2026-06-13T21:39:20.239Z'),
+  ('69433422-2372-4ad8-8a31-2efa8cb54efa', '123b1d50-849f-4910-8695-bcbc096da466', '8135772c-1a49-471c-8648-3cfd09b7ebe4', '{}'::jsonb, 20, 30, '2026-06-17T21:39:20.239Z'),
+  ('4c1151b3-2a2a-4a91-863b-ab22763c4c44', '183b26c2-78c7-4422-80fc-b2e09102bae4', '37f94044-3b27-4cba-8cde-fcfe7320fcfe', '{}'::jsonb, 30, 30, '2026-06-09T21:39:20.239Z'),
+  ('4d115346-b016-4508-82f8-69b2fd28184e', '193b2855-feb3-4e99-8187-7893417ee86e', '37f94044-3b27-4cba-8cde-fcfe7320fcfe', '{}'::jsonb, 20, 30, '2026-06-13T21:39:20.239Z'),
+  ('4e1154d9-3602-4f7f-8813-dba68413e458', '123b1d50-849f-4910-8695-bcbc096da466', '37f94044-3b27-4cba-8cde-fcfe7320fcfe', '{}'::jsonb, 30, 30, '2026-06-17T21:39:20.239Z'),
+  ('99eb0501-b6cf-44c1-8f24-a1c050baa9c2', '173b252f-f2db-49ab-81a1-f137c0a16eed', '38f941d7-c113-4731-8615-391afa0cc908', '{}'::jsonb, 30, 30, '2026-06-05T21:39:20.239Z'),
+  ('96eb0048-4893-4426-8218-7fb92df7e046', '123b1d50-849f-4910-8695-bcbc096da466', '38f941d7-c113-4731-8615-391afa0cc908', '{}'::jsonb, 30, 30, '2026-06-17T21:39:20.239Z'),
+  ('8cccc37a-c960-4968-85ac-da12562cdce2', '173b252f-f2db-49ab-81a1-f137c0a16eed', '35f93d1e-46ff-41a8-8306-6cb67cf88ec6', '{}'::jsonb, 30, 30, '2026-06-05T21:39:20.239Z'),
+  ('8dccc50d-4f4b-43df-83d7-8d92edd18a8e', '183b26c2-78c7-4422-80fc-b2e09102bae4', '35f93d1e-46ff-41a8-8306-6cb67cf88ec6', '{}'::jsonb, 30, 30, '2026-06-09T21:39:20.239Z'),
+  ('8accc054-d537-4e56-8ffb-6e0260046eaa', '193b2855-feb3-4e99-8187-7893417ee86e', '35f93d1e-46ff-41a8-8306-6cb67cf88ec6', '{}'::jsonb, 20, 30, '2026-06-13T21:39:20.239Z'),
+  ('bbf5f7db-dbf0-4e0f-8005-79d497e685ea', '173b252f-f2db-49ab-81a1-f137c0a16eed', '36f93eb1-cceb-4c1f-85ed-dd5203e45ad0', '{}'::jsonb, 20, 30, '2026-06-05T21:39:20.239Z'),
+  ('baf5f648-61dc-4886-824d-651321cd24ec', '183b26c2-78c7-4422-80fc-b2e09102bae4', '36f93eb1-cceb-4c1f-85ed-dd5203e45ad0', '{}'::jsonb, 20, 30, '2026-06-09T21:39:20.239Z'),
+  ('bcf5f96e-6db3-4d74-82eb-9ebe62aa9e6e', '123b1d50-849f-4910-8695-bcbc096da466', '36f93eb1-cceb-4c1f-85ed-dd5203e45ad0', '{}'::jsonb, 20, 30, '2026-06-17T21:39:20.239Z'),
+  ('a0b1999f-746c-4d2d-82b2-2ab4e151e66c', '183b26c2-78c7-4422-80fc-b2e09102bae4', '33f939f8-52d6-4696-812f-df6e86d0208e', '{}'::jsonb, 30, 30, '2026-06-09T21:39:20.239Z'),
+  ('a2b19cc5-8044-421b-82f5-fede22f5fee0', '123b1d50-849f-4910-8695-bcbc096da466', '33f939f8-52d6-4696-812f-df6e86d0208e', '{}'::jsonb, 30, 30, '2026-06-17T21:39:20.239Z'),
+  ('eedafecd-0111-475d-8103-47670efec762', '173b252f-f2db-49ab-81a1-f137c0a16eed', '34f93b8b-d8c2-410d-813c-4757a0dbbec9', '{}'::jsonb, 30, 30, '2026-06-05T21:39:20.239Z'),
+  ('ebdafa14-92d4-46c2-890e-2cd67eafd0d6', '123b1d50-849f-4910-8695-bcbc096da466', '34f93b8b-d8c2-410d-813c-4757a0dbbec9', '{}'::jsonb, 20, 30, '2026-06-17T21:39:20.239Z'),
+  ('3f1ded80-1f79-40f2-8064-6d725e976e72', '193b2855-feb3-4e99-8187-7893417ee86e', '31f936d2-5eae-4b84-8f57-4d5690a7b256', '{}'::jsonb, 20, 30, '2026-06-13T21:39:20.239Z'),
+  ('401def13-a565-4b69-81a8-75b86e5833a7', '123b1d50-849f-4910-8695-bcbc096da466', '31f936d2-5eae-4b84-8f57-4d5690a7b256', '{}'::jsonb, 30, 30, '2026-06-17T21:39:20.239Z'),
+  ('8f9707b4-ac1e-4b22-8389-2c963bb532d6', '183b26c2-78c7-4422-80fc-b2e09102bae4', '32f93865-e49a-45fb-8299-c826217937e6', '{}'::jsonb, 20, 30, '2026-06-09T21:39:20.239Z'),
+  ('91970ada-b7f5-4010-8662-caca498ccaea', '123b1d50-849f-4910-8695-bcbc096da466', '32f93865-e49a-45fb-8299-c826217937e6', '{}'::jsonb, 20, 30, '2026-06-17T21:39:20.239Z'),
+  ('8c9702fb-3de1-4a87-84e8-97784ca788d8', '133b1ee3-0a8a-4387-89b1-ed641dc6126a', '32f93865-e49a-45fb-8299-c826217937e6', '{}'::jsonb, 20, 30, '2026-06-21T21:39:20.239Z'),
+  ('8b970168-c3cd-44fe-885a-55964f645666', '143b2076-9076-4dfe-87bb-26278a4b1de7', '32f93865-e49a-45fb-8299-c826217937e6', '{}'::jsonb, 10, 30, '2026-06-25T21:39:20.239Z'),
+  ('7502f92b-beae-4fc9-8345-3991e33b198f', '183b26c2-78c7-4422-80fc-b2e09102bae4', 'a3674eb7-dabd-4175-89da-3fc27e24c02c', '{}'::jsonb, 20, 30, '2026-06-09T21:39:20.239Z'),
+  ('7602fabe-449a-4a40-8298-90feba9d64fe', '193b2855-feb3-4e99-8187-7893417ee86e', 'a3674eb7-dabd-4175-89da-3fc27e24c02c', '{}'::jsonb, 30, 30, '2026-06-13T21:39:20.239Z'),
+  ('92bc6b6d-c336-44df-818a-9fb255f3604c', '183b26c2-78c7-4422-80fc-b2e09102bae4', 'a2674d24-60a9-4bec-83d3-189380310891', '{}'::jsonb, 20, 30, '2026-06-09T21:39:20.239Z'),
+  ('8dbc638e-54fa-4444-826b-9c836e2b6b7d', '133b1ee3-0a8a-4387-89b1-ed641dc6126a', 'a2674d24-60a9-4bec-83d3-189380310891', '{}'::jsonb, 30, 30, '2026-06-21T21:39:20.239Z'),
+  ('9ddaa9ce-d5c7-4986-881d-c04873a21354', '183b26c2-78c7-4422-80fc-b2e09102bae4', 'a56751dd-e695-4663-83f2-57be8bfc5840', '{}'::jsonb, 20, 30, '2026-06-09T21:39:20.239Z'),
+  ('cec2f880-626c-43b6-8535-114ca312f0c3', '173b252f-f2db-49ab-81a1-f137c0a16eed', 'a467504a-6c80-40da-8371-87f7010e8212', '{}'::jsonb, 30, 30, '2026-06-05T21:39:20.239Z'),
+  ('cfc2fa13-e857-4e2d-8795-243eb81ad840', '183b26c2-78c7-4422-80fc-b2e09102bae4', 'a467504a-6c80-40da-8371-87f7010e8212', '{}'::jsonb, 30, 30, '2026-06-09T21:39:20.239Z'),
+  ('d0c2fba6-6e43-48a4-8417-eacfe3f06a44', '193b2855-feb3-4e99-8187-7893417ee86e', 'a467504a-6c80-40da-8371-87f7010e8212', '{}'::jsonb, 20, 30, '2026-06-13T21:39:20.239Z'),
+  ('d2c2fecc-7a1b-4d92-8572-63ca24cde3c5', '133b1ee3-0a8a-4387-89b1-ed641dc6126a', 'a467504a-6c80-40da-8371-87f7010e8212', '{}'::jsonb, 30, 30, '2026-06-21T21:39:20.239Z'),
+  ('6bf5a46f-74fc-485d-8f09-2c32e0f22ccc', '173b252f-f2db-49ab-81a1-f137c0a16eed', '9f67486b-f26c-4b51-8d0b-d33a91d3e3bc', '{}'::jsonb, 20, 30, '2026-06-05T21:39:20.239Z'),
+  ('6af5a2dc-fae8-42d4-86fe-20ff865ddf5b', '183b26c2-78c7-4422-80fc-b2e09102bae4', '9f67486b-f26c-4b51-8d0b-d33a91d3e3bc', '{}'::jsonb, 30, 30, '2026-06-09T21:39:20.239Z'),
+  ('67f59e23-8cab-4239-814a-1d3e6f4a1505', '133b1ee3-0a8a-4387-89b1-ed641dc6126a', '9f67486b-f26c-4b51-8d0b-d33a91d3e3bc', '{}'::jsonb, 20, 30, '2026-06-21T21:39:20.239Z'),
+  ('460d9706-878c-4d04-83e7-e95fecd9a940', '173b252f-f2db-49ab-81a1-f137c0a16eed', '9e6746d8-7858-45c8-819c-0dcf016bfaca', '{}'::jsonb, 30, 30, '2026-06-05T21:39:20.239Z'),
+  ('470d9899-0d78-477b-8a75-5fe254866014', '183b26c2-78c7-4422-80fc-b2e09102bae4', '9e6746d8-7858-45c8-819c-0dcf016bfaca', '{}'::jsonb, 10, 30, '2026-06-09T21:39:20.239Z'),
+  ('440d93e0-9364-41f2-8289-6fdeed77225d', '193b2855-feb3-4e99-8187-7893417ee86e', '9e6746d8-7858-45c8-819c-0dcf016bfaca', '{}'::jsonb, 20, 30, '2026-06-13T21:39:20.239Z'),
+  ('450d9573-1950-4c69-8c5d-c91a5e5df1dc', '123b1d50-849f-4910-8695-bcbc096da466', '9e6746d8-7858-45c8-819c-0dcf016bfaca', '{}'::jsonb, 20, 30, '2026-06-17T21:39:20.239Z'),
+  ('f18d6f1a-2009-4c22-82e7-bacc81196ab3', '183b26c2-78c7-4422-80fc-b2e09102bae4', 'a1674b91-fe44-403f-8f23-7bae9fab7bd0', '{}'::jsonb, 20, 30, '2026-06-09T21:39:20.239Z'),
+  ('ee8d6a61-b1cc-4b87-8f41-f1e6a05a05e8', '133b1ee3-0a8a-4387-89b1-ed641dc6126a', 'a1674b91-fe44-403f-8f23-7bae9fab7bd0', '{}'::jsonb, 20, 30, '2026-06-21T21:39:20.239Z'),
+  ('a36409ec-acad-4652-8fc9-efbe5011f03e', '193b2855-feb3-4e99-8187-7893417ee86e', 'a06749fe-842f-4ab6-8448-b348249744b4', '{}'::jsonb, 20, 30, '2026-06-05T21:39:20.239Z'),
+  ('a4640b7f-3299-40c9-8690-2444ad6fdbc4', '133b1ee3-0a8a-4387-89b1-ed641dc6126a', 'a06749fe-842f-4ab6-8448-b348249744b4', '{}'::jsonb, 20, 30, '2026-06-09T21:39:20.239Z'),
+  ('9f6403a0-c45d-402e-8b39-138e63c113ce', '1e3b3034-9c4e-42ec-87d8-a9d28ba89832', 'a06749fe-842f-4ab6-8448-b348249744b4', '{}'::jsonb, 20, 30, '2026-06-21T21:39:20.239Z'),
+  ('a0640533-4a48-4aa5-815d-3206aeaacdfd', '1f3b31c7-223a-4d63-8d01-2ca441754f2a', 'a06749fe-842f-4ab6-8448-b348249744b4', '{}'::jsonb, 30, 30, '2026-06-25T21:39:20.239Z'),
+  ('a16406c6-d034-451c-8150-a3da7198abe2', 'b11b6fcd-647a-42cd-82a9-e33001596129', 'a06749fe-842f-4ab6-8448-b348249744b4', '{}'::jsonb, 30, 30, '2026-06-29T21:39:20.239Z'),
+  ('c0e59e3b-bf3e-4af9-8fdb-c4c28023f934', '193b2855-feb3-4e99-8187-7893417ee86e', '9b67421f-0a1b-452d-86e8-378cea583074', '{}'::jsonb, 10, 30, '2026-06-05T21:39:20.239Z'),
+  ('bfe59ca8-452a-4570-8530-4628050fc218', '133b1ee3-0a8a-4387-89b1-ed641dc6126a', '9b67421f-0a1b-452d-86e8-378cea583074', '{}'::jsonb, 30, 30, '2026-06-09T21:39:20.239Z'),
+  ('c2e5a161-cb15-4fe7-89f0-4e868dfb9148', '143b2076-9076-4dfe-87bb-26278a4b1de7', '9b67421f-0a1b-452d-86e8-378cea583074', '{}'::jsonb, 30, 30, '2026-06-13T21:39:20.239Z'),
+  ('c1e59fce-5101-4a5e-86f1-bda7012e75a2', '153b2209-1662-4875-8359-aa7c2b9daa7e', '9b67421f-0a1b-452d-86e8-378cea583074', '{}'::jsonb, 30, 30, '2026-06-17T21:39:20.239Z'),
+  ('c6e5a7ad-e2c5-49c3-8420-be6ea9aac170', 'b11b6fcd-647a-42cd-82a9-e33001596129', '9b67421f-0a1b-452d-86e8-378cea583074', '{}'::jsonb, 20, 30, '2026-06-29T21:39:20.239Z'),
+  ('99c05c52-d1ce-4fa0-880e-93f26b8f2bf2', '193b2855-feb3-4e99-8187-7893417ee86e', '9a67408c-9007-4fa4-8a60-cf282a6ed030', '{}'::jsonb, 30, 30, '2026-06-05T21:39:20.239Z'),
+  ('9ac05de5-57ba-4a17-8328-5380ef27af7f', '133b1ee3-0a8a-4387-89b1-ed641dc6126a', '9a67408c-9007-4fa4-8a60-cf282a6ed030', '{}'::jsonb, 30, 30, '2026-06-09T21:39:20.239Z'),
+  ('97c0592c-dda6-448e-8a66-3da27566bdba', '143b2076-9076-4dfe-87bb-26278a4b1de7', '9a67408c-9007-4fa4-8a60-cf282a6ed030', '{}'::jsonb, 10, 30, '2026-06-13T21:39:20.239Z'),
+  ('95c05606-e97d-497c-8cbd-af7a7f3e4f82', '1e3b3034-9c4e-42ec-87d8-a9d28ba89832', '9a67408c-9007-4fa4-8a60-cf282a6ed030', '{}'::jsonb, 30, 30, '2026-06-21T21:39:20.239Z'),
+  ('96c05799-6f69-43f3-8656-6b96062a1b8c', '1f3b31c7-223a-4d63-8d01-2ca441754f2a', '9a67408c-9007-4fa4-8a60-cf282a6ed030', '{}'::jsonb, 30, 30, '2026-06-25T21:39:20.239Z'),
+  ('a5de9c46-6a4b-4ebe-8306-a6d081029ab0', '133b1ee3-0a8a-4387-89b1-ed641dc6126a', '9160769c-d757-44c6-8637-025a68b7eb62', '{}'::jsonb, 30, 30, '2026-06-09T21:39:20.239Z'),
+  ('a4de9ab3-f036-4935-84e8-4386951573e8', '143b2076-9076-4dfe-87bb-26278a4b1de7', '9160769c-d757-44c6-8637-025a68b7eb62', '{}'::jsonb, 30, 30, '2026-06-13T21:39:20.239Z'),
+  ('a3de9920-7622-43ac-82a0-3c5741a013cc', '153b2209-1662-4875-8359-aa7c2b9daa7e', '9160769c-d757-44c6-8637-025a68b7eb62', '{}'::jsonb, 10, 30, '2026-06-17T21:39:20.239Z'),
+  ('a8dea0ff-07e6-4311-850c-75c12b0c4a41', 'b11b6fcd-647a-42cd-82a9-e33001596129', '9160769c-d757-44c6-8637-025a68b7eb62', '{}'::jsonb, 30, 30, '2026-06-29T21:39:20.239Z'),
+  ('2f9ff749-b2ca-4a09-862a-a22c0e26a215', '193b2855-feb3-4e99-8187-7893417ee86e', '9260782f-5d43-4f3d-830d-cb8eeefa3b76', '{}'::jsonb, 20, 30, '2026-06-05T21:39:20.239Z'),
+  ('2d9ff423-bea1-4ef7-86cc-1b52cec41b31', '143b2076-9076-4dfe-87bb-26278a4b1de7', '9260782f-5d43-4f3d-830d-cb8eeefa3b76', '{}'::jsonb, 30, 30, '2026-06-13T21:39:20.239Z'),
+  ('2c9ff290-448d-496e-8812-7bfe712d7bfe', '153b2209-1662-4875-8359-aa7c2b9daa7e', '9260782f-5d43-4f3d-830d-cb8eeefa3b76', '{}'::jsonb, 20, 30, '2026-06-17T21:39:20.239Z'),
+  ('339ffd95-ca79-43e5-8619-5190fe19517a', '1e3b3034-9c4e-42ec-87d8-a9d28ba89832', '9260782f-5d43-4f3d-830d-cb8eeefa3b76', '{}'::jsonb, 30, 30, '2026-06-21T21:39:20.239Z'),
+  ('a3205002-c55a-4eb0-867a-ceb2687aeeb2', '193b2855-feb3-4e99-8187-7893417ee86e', '936079c2-e32f-49b4-804f-7076768f8376', '{}'::jsonb, 20, 30, '2026-06-05T21:39:20.239Z'),
+  ('a4205195-4b46-4927-8109-9c74eef66bab', '133b1ee3-0a8a-4387-89b1-ed641dc6126a', '936079c2-e32f-49b4-804f-7076768f8376', '{}'::jsonb, 30, 30, '2026-06-09T21:39:20.239Z'),
+  ('a1204cdc-d132-439e-8012-7f427252807a', '143b2076-9076-4dfe-87bb-26278a4b1de7', '936079c2-e32f-49b4-804f-7076768f8376', '{}'::jsonb, 10, 30, '2026-06-13T21:39:20.239Z'),
+  ('a2204e6f-571d-4e15-8ac2-4f86f93e4c84', '153b2209-1662-4875-8359-aa7c2b9daa7e', '936079c2-e32f-49b4-804f-7076768f8376', '{}'::jsonb, 30, 30, '2026-06-17T21:39:20.239Z'),
+  ('a0204b49-62f5-4303-83d2-a27b60315de4', '1f3b31c7-223a-4d63-8d01-2ca441754f2a', '936079c2-e32f-49b4-804f-7076768f8376', '{}'::jsonb, 30, 30, '2026-06-25T21:39:20.239Z'),
+  ('9d204690-e8e1-4d7a-85c1-1bea8601a40a', 'b11b6fcd-647a-42cd-82a9-e33001596129', '936079c2-e32f-49b4-804f-7076768f8376', '{}'::jsonb, 30, 30, '2026-06-29T21:39:20.239Z'),
+  ('1da8a557-d7eb-4357-835b-c4a00f593b8a', '193b2855-feb3-4e99-8187-7893417ee86e', '94607b55-691a-442b-8285-5082fd7b4f80', '{}'::jsonb, 30, 30, '2026-06-05T21:39:20.239Z'),
+  ('1ca8a3c4-5dd6-4dce-817e-7e0a7a7f8192', '133b1ee3-0a8a-4387-89b1-ed641dc6126a', '94607b55-691a-442b-8285-5082fd7b4f80', '{}'::jsonb, 30, 30, '2026-06-09T21:39:20.239Z'),
+  ('0076c2e8-ea7b-47fe-815f-2baeaeaf24ae', '193b2855-feb3-4e99-8187-7893417ee86e', '8d607050-ef06-4ea2-8266-eef27c670ef2', '{}'::jsonb, 30, 30, '2026-06-05T21:39:20.239Z'),
+  ('0176c47b-7067-4275-8111-960e71de16f0', '133b1ee3-0a8a-4387-89b1-ed641dc6126a', '8d607050-ef06-4ea2-8266-eef27c670ef2', '{}'::jsonb, 30, 30, '2026-06-09T21:39:20.239Z'),
+  ('0276c60e-f653-4cec-8bda-251ef8c9e2fa', '143b2076-9076-4dfe-87bb-26278a4b1de7', '8d607050-ef06-4ea2-8266-eef27c670ef2', '{}'::jsonb, 30, 30, '2026-06-13T21:39:20.239Z'),
+  ('0476c934-022a-41da-865c-78ee06a17b0e', '1e3b3034-9c4e-42ec-87d8-a9d28ba89832', '8d607050-ef06-4ea2-8266-eef27c670ef2', '{}'::jsonb, 10, 30, '2026-06-21T21:39:20.239Z'),
+  ('0576cac7-8816-4c51-8729-f496a8d8d471', '1f3b31c7-223a-4d63-8d01-2ca441754f2a', '8d607050-ef06-4ea2-8266-eef27c670ef2', '{}'::jsonb, 10, 30, '2026-06-25T21:39:20.239Z'),
+  ('0676cc5a-0e02-46c8-8874-8a9214791322', 'b11b6fcd-647a-42cd-82a9-e33001596129', '8d607050-ef06-4ea2-8266-eef27c670ef2', '{}'::jsonb, 10, 30, '2026-06-29T21:39:20.239Z')
 on conflict (id) do nothing;
 
 -- ── Competitions ───────────────────────────────────────────────────────────
@@ -1689,107 +1700,114 @@ Submitting sooner earns more points — but your solution has to pass every requ
 
 <h1>...</h1>
 <p>...</p>
-', '[{"id":"cc-1-1","kind":"regex","pattern":"<h1>\\s*[^\\s.<][\\s\\S]*?</h1>","label_ar":"عنوان <h1> غير فارغ","label_en":"A non-empty <h1>","hint_ar":"أضف عنواناً للبطاقة بين <h1> و </h1>.","hint_en":"Add a card title between <h1> and </h1>."},{"id":"cc-1-2","kind":"regex","pattern":"<p>\\s*[^\\s.<][\\s\\S]*?</p>","label_ar":"فقرة <p> غير فارغة","label_en":"A non-empty <p>","hint_ar":"أضف فقرة تعرّف بمدرستك.","hint_en":"Add a paragraph describing your school."},{"id":"cc-1-3","kind":"regex","pattern":"background(-color)?\\s*:\\s*\\S+","label_ar":"لون خلفية","label_en":"A background colour","hint_ar":"استخدم background-color داخل وسم <style>.","hint_en":"Use background-color inside the <style> tag."},{"id":"cc-1-4","kind":"regex","pattern":"color\\s*:\\s*\\S+","label_ar":"لون نص","label_en":"A text colour","hint_ar":"لوّن النص باستخدام الخاصية color.","hint_en":"Colour the text using the color property."}]'::jsonb, '2026-07-11T13:12:56.516Z', '2026-07-16T13:12:56.516Z', 100, 'active'),
+', '[{"id":"cc-1-1","kind":"regex","pattern":"<h1>\\s*[^\\s.<][\\s\\S]*?</h1>","label_ar":"عنوان <h1> غير فارغ","label_en":"A non-empty <h1>","hint_ar":"أضف عنواناً للبطاقة بين <h1> و </h1>.","hint_en":"Add a card title between <h1> and </h1>."},{"id":"cc-1-2","kind":"regex","pattern":"<p>\\s*[^\\s.<][\\s\\S]*?</p>","label_ar":"فقرة <p> غير فارغة","label_en":"A non-empty <p>","hint_ar":"أضف فقرة تعرّف بمدرستك.","hint_en":"Add a paragraph describing your school."},{"id":"cc-1-3","kind":"regex","pattern":"background(-color)?\\s*:\\s*\\S+","label_ar":"لون خلفية","label_en":"A background colour","hint_ar":"استخدم background-color داخل وسم <style>.","hint_en":"Use background-color inside the <style> tag."},{"id":"cc-1-4","kind":"regex","pattern":"color\\s*:\\s*\\S+","label_ar":"لون نص","label_en":"A text colour","hint_ar":"لوّن النص باستخدام الخاصية color.","hint_en":"Colour the text using the color property."}]'::jsonb, '2026-07-11T21:39:20.239Z', '2026-07-16T21:39:20.239Z', 100, 'active'),
   ('f59e3f2d-8015-4c85-858b-93a875b3ebb2', '060ad0e3-e11d-494d-818e-81652e7280a3', '7fa2363a-15e0-46d0-8a42-70ea95827d0a', 'سباق الحلقات', 'The Loop Race', 'اكتب برنامجاً يطبع الأرقام الزوجية من 2 إلى 20 باستخدام حلقة for.
 
 تلميح: الرقم الزوجي هو الذي باقي قسمته على 2 يساوي صفراً.', 'Write a program that prints the even numbers from 2 to 20 using a for loop.
 
 Hint: an even number is one whose remainder when divided by 2 is zero.', 'javascript', '// اطبع الأرقام الزوجية من 2 إلى 20
 
-', '[{"id":"cc-2-1","kind":"regex","pattern":"for\\s*\\([^)]*;[^)]*;[^)]*\\)","label_ar":"حلقة for كاملة","label_en":"A complete for loop","hint_ar":"الحلقة تحتاج ثلاثة أجزاء: البداية، الشرط، والتقدّم.","hint_en":"The loop needs three parts: start, condition, and step."},{"id":"cc-2-2","kind":"contains","pattern":"console.log","label_ar":"طباعة داخل الحلقة","label_en":"Prints inside the loop","hint_ar":"استخدم console.log لطباعة كل رقم.","hint_en":"Use console.log to print each number."},{"id":"cc-2-3","kind":"regex","pattern":"(%\\s*2|\\+=\\s*2|i\\s*\\*\\s*2)","label_ar":"منطق يختار الأرقام الزوجية","label_en":"Logic that selects even numbers","hint_ar":"إما أن تزيد العدّاد بمقدار 2، أو تستخدم % 2 === 0 لفحص الزوجية.","hint_en":"Either step the counter by 2, or test evenness with % 2 === 0."}]'::jsonb, '2026-07-15T13:12:56.516Z', '2026-07-22T13:12:56.516Z', 120, 'upcoming'),
+', '[{"id":"cc-2-1","kind":"regex","pattern":"for\\s*\\([^)]*;[^)]*;[^)]*\\)","label_ar":"حلقة for كاملة","label_en":"A complete for loop","hint_ar":"الحلقة تحتاج ثلاثة أجزاء: البداية، الشرط، والتقدّم.","hint_en":"The loop needs three parts: start, condition, and step."},{"id":"cc-2-2","kind":"contains","pattern":"console.log","label_ar":"طباعة داخل الحلقة","label_en":"Prints inside the loop","hint_ar":"استخدم console.log لطباعة كل رقم.","hint_en":"Use console.log to print each number."},{"id":"cc-2-3","kind":"regex","pattern":"(%\\s*2|\\+=\\s*2|i\\s*\\*\\s*2)","label_ar":"منطق يختار الأرقام الزوجية","label_en":"Logic that selects even numbers","hint_ar":"إما أن تزيد العدّاد بمقدار 2، أو تستخدم % 2 === 0 لفحص الزوجية.","hint_en":"Either step the counter by 2, or test evenness with % 2 === 0."}]'::jsonb, '2026-07-15T21:39:20.239Z', '2026-07-22T21:39:20.239Z', 120, 'upcoming'),
   ('f49e3d9a-0601-46fc-8d60-b49afa9fb496', '060ad0e3-e11d-494d-818e-81652e7280a3', '8e26b989-bb51-49c5-8577-704c4978834e', 'مسابقة أول صفحة ويب', 'First Web Page Contest', 'مسابقة الشهر الماضي: أنشئ صفحة تعريف بنفسك.', 'Last month''s contest: build a page introducing yourself.', 'html', '<h1>...</h1>
-', '[{"id":"cc-3-1","kind":"regex","pattern":"<h1>\\s*[^\\s.<][\\s\\S]*?</h1>","label_ar":"عنوان <h1>","label_en":"An <h1> heading","hint_ar":"أضف عنواناً.","hint_en":"Add a heading."}]'::jsonb, '2026-06-23T13:12:56.516Z', '2026-06-30T13:12:56.516Z', 80, 'ended')
+', '[{"id":"cc-3-1","kind":"regex","pattern":"<h1>\\s*[^\\s.<][\\s\\S]*?</h1>","label_ar":"عنوان <h1>","label_en":"An <h1> heading","hint_ar":"أضف عنواناً.","hint_en":"Add a heading."}]'::jsonb, '2026-06-23T21:39:20.239Z', '2026-06-30T21:39:20.239Z', 80, 'ended')
 on conflict (id) do update set ends_at = excluded.ends_at, status = excluded.status;
 
 -- ── Competition entries ────────────────────────────────────────────────────
 insert into competition_entries (id, competition_id, student_id, code, points, passed, submitted_at, joined_at) values
-  ('4fc15faf-0078-457b-8fb9-ead4503a152a', 'f29e3a74-fa29-420e-88b7-d87aecc81c82', '8135772c-1a49-471c-8648-3cfd09b7ebe4', '<h1>مدرستي</h1>', 0, false, '2026-07-11T21:12:56.516Z', '2026-07-11T13:12:56.516Z'),
-  ('4ec15e1c-8664-4ff2-8375-ade12d525de0', 'f29e3a74-fa29-420e-88b7-d87aecc81c82', '37f94044-3b27-4cba-8cde-fcfe7320fcfe', '<h1>مدرستي</h1>', 87, true, '2026-07-12T02:12:56.516Z', '2026-07-11T13:12:56.516Z'),
-  ('51c162d5-0c50-4a69-8d91-28bc5e11ad3e', 'f29e3a74-fa29-420e-88b7-d87aecc81c82', '38f941d7-c113-4731-8615-391afa0cc908', '<h1>مدرستي</h1>', 92, true, '2026-07-11T21:12:56.516Z', '2026-07-11T13:12:56.516Z'),
-  ('4bc15963-1827-4f57-83e6-863463e938ba', 'f29e3a74-fa29-420e-88b7-d87aecc81c82', '36f93eb1-cceb-4c1f-85ed-dd5203e45ad0', '<h1>مدرستي</h1>', 0, false, '2026-07-11T19:12:56.516Z', '2026-07-11T13:12:56.516Z'),
-  ('4cc15af6-a9eb-4ebc-81ad-59bb6f6ac99b', 'f29e3a74-fa29-420e-88b7-d87aecc81c82', '31f936d2-5eae-4b84-8f57-4d5690a7b256', '<h1>مدرستي</h1>', 74, true, '2026-07-12T15:12:56.516Z', '2026-07-11T13:12:56.516Z'),
-  ('56c16ab4-b5c2-43aa-81cf-c46e20c843e5', 'f29e3a74-fa29-420e-88b7-d87aecc81c82', 'a3674eb7-dabd-4175-89da-3fc27e24c02c', '<h1>مدرستي</h1>', 0, false, '2026-07-12T04:12:56.516Z', '2026-07-11T13:12:56.516Z'),
-  ('26673f44-0f08-43ce-896f-5c8a356fa312', 'f29e3a74-fa29-420e-88b7-d87aecc81c82', 'a2674d24-60a9-4bec-83d3-189380310891', '<h1>مدرستي</h1>', 80, true, '2026-07-12T09:12:56.516Z', '2026-07-11T13:12:56.516Z'),
-  ('276740d7-94f4-4e45-84c6-c916ebc5b6f1', 'f29e3a74-fa29-420e-88b7-d87aecc81c82', 'a56751dd-e695-4663-83f2-57be8bfc5840', '<h1>مدرستي</h1>', 71, true, '2026-07-12T18:12:56.516Z', '2026-07-11T13:12:56.516Z'),
-  ('2867426a-1adf-48bc-82b8-bad643473b26', 'f29e3a74-fa29-420e-88b7-d87aecc81c82', 'a467504a-6c80-40da-8371-87f7010e8212', '<h1>مدرستي</h1>', 0, false, '2026-07-12T17:12:56.516Z', '2026-07-11T13:12:56.516Z'),
-  ('296743fd-a0cb-4333-8765-37f32ca33073', 'f29e3a74-fa29-420e-88b7-d87aecc81c82', '9f67486b-f26c-4b51-8d0b-d33a91d3e3bc', '<h1>مدرستي</h1>', 95, true, '2026-07-11T18:12:56.516Z', '2026-07-11T13:12:56.516Z'),
-  ('226738f8-26b7-4daa-84d0-b552491ec6a2', 'f29e3a74-fa29-420e-88b7-d87aecc81c82', '9e6746d8-7858-45c8-819c-0dcf016bfaca', '<h1>مدرستي</h1>', 0, false, '2026-07-12T13:12:56.516Z', '2026-07-11T13:12:56.516Z'),
-  ('23673a8b-aca3-4821-8703-b9d56d00a92a', 'f29e3a74-fa29-420e-88b7-d87aecc81c82', 'a1674b91-fe44-403f-8f23-7bae9fab7bd0', '<h1>مدرستي</h1>', 74, true, '2026-07-12T15:12:56.516Z', '2026-07-11T13:12:56.516Z'),
-  ('1e6732ac-3e66-4786-8001-852a5ccdea32', 'f29e3a74-fa29-420e-88b7-d87aecc81c82', '9a67408c-9007-4fa4-8a60-cf282a6ed030', '<h1>مدرستي</h1>', 69, true, '2026-07-12T20:12:56.516Z', '2026-07-11T13:12:56.516Z'),
-  ('1f67343f-c452-41fd-824c-a4a3ee3b9b63', 'f29e3a74-fa29-420e-88b7-d87aecc81c82', '9160769c-d757-44c6-8637-025a68b7eb62', '<h1>مدرستي</h1>', 99, true, '2026-07-11T14:12:56.516Z', '2026-07-11T13:12:56.516Z'),
-  ('986eae7f-0ba2-471f-86c3-336a0a411159', 'f29e3a74-fa29-420e-88b7-d87aecc81c82', '9260782f-5d43-4f3d-830d-cb8eeefa3b76', '<h1>مدرستي</h1>', 92, true, '2026-07-11T21:12:56.516Z', '2026-07-11T13:12:56.516Z'),
-  ('976eacec-918e-4196-86e0-9d7a28fcde82', 'f29e3a74-fa29-420e-88b7-d87aecc81c82', '936079c2-e32f-49b4-804f-7076768f8376', '<h1>مدرستي</h1>', 65, true, '2026-07-13T00:12:56.516Z', '2026-07-11T13:12:56.516Z'),
-  ('996eb012-9d65-4684-840b-769636d47696', 'f29e3a74-fa29-420e-88b7-d87aecc81c82', '8d607050-ef06-4ea2-8266-eef27c670ef2', '<h1>مدرستي</h1>', 86, true, '2026-07-12T03:12:56.516Z', '2026-07-11T13:12:56.516Z'),
-  ('82a666a1-2599-4ec9-858c-00798a840056', 'f49e3d9a-0601-46fc-8d60-b49afa9fb496', '32f93865-e49a-45fb-8299-c826217937e6', '<h1>صفحتي</h1>', 79, true, '2026-06-28T13:12:56.516Z', '2026-06-24T13:12:56.516Z'),
-  ('81a6650e-ab85-4940-8a23-0c4e2d2bce4e', 'f49e3d9a-0601-46fc-8d60-b49afa9fb496', 'a3674eb7-dabd-4175-89da-3fc27e24c02c', '<h1>صفحتي</h1>', 57, true, '2026-06-28T13:12:56.516Z', '2026-06-24T13:12:56.516Z'),
-  ('80a6637b-3171-43b7-84e2-8af34b217973', 'f49e3d9a-0601-46fc-8d60-b49afa9fb496', 'a2674d24-60a9-4bec-83d3-189380310891', '<h1>صفحتي</h1>', 52, true, '2026-06-28T13:12:56.516Z', '2026-06-24T13:12:56.516Z'),
-  ('7fa661e8-b75c-4e2e-8370-5603a3703601', 'f49e3d9a-0601-46fc-8d60-b49afa9fb496', 'a56751dd-e695-4663-83f2-57be8bfc5840', '<h1>صفحتي</h1>', 77, true, '2026-06-28T13:12:56.516Z', '2026-06-24T13:12:56.516Z'),
-  ('86a66ced-3d48-48a5-8441-15bb8c3ef359', 'f49e3d9a-0601-46fc-8d60-b49afa9fb496', 'a467504a-6c80-40da-8371-87f7010e8212', '<h1>صفحتي</h1>', 56, true, '2026-06-28T13:12:56.516Z', '2026-06-24T13:12:56.516Z'),
-  ('85a66b5a-c334-431c-8692-f84648dafe76', 'f49e3d9a-0601-46fc-8d60-b49afa9fb496', '9f67486b-f26c-4b51-8d0b-d33a91d3e3bc', '<h1>صفحتي</h1>', 72, true, '2026-06-28T13:12:56.516Z', '2026-06-24T13:12:56.516Z'),
-  ('83a66834-cf0c-480a-8caa-403e52b2903e', 'f49e3d9a-0601-46fc-8d60-b49afa9fb496', 'a1674b91-fe44-403f-8f23-7bae9fab7bd0', '<h1>صفحتي</h1>', 52, true, '2026-06-28T13:12:56.516Z', '2026-06-24T13:12:56.516Z'),
-  ('7aa65a09-54f7-4281-8e51-a888cf9e4c8a', 'f49e3d9a-0601-46fc-8d60-b49afa9fb496', 'a06749fe-842f-4ab6-8448-b348249744b4', '<h1>صفحتي</h1>', 79, true, '2026-06-28T13:12:56.516Z', '2026-06-24T13:12:56.516Z'),
-  ('56f1609a-fa06-4310-8530-8fc7650f7c3a', 'f49e3d9a-0601-46fc-8d60-b49afa9fb496', '9a67408c-9007-4fa4-8a60-cf282a6ed030', '<h1>صفحتي</h1>', 70, true, '2026-06-28T13:12:56.516Z', '2026-06-24T13:12:56.516Z'),
-  ('57f1622d-7ff2-4d87-8803-4faad7e38fb4', 'f49e3d9a-0601-46fc-8d60-b49afa9fb496', '9160769c-d757-44c6-8637-025a68b7eb62', '<h1>صفحتي</h1>', 68, true, '2026-06-28T13:12:56.516Z', '2026-06-24T13:12:56.516Z'),
-  ('55f15f07-8bc9-4275-821c-7628ee1bb217', 'f49e3d9a-0601-46fc-8d60-b49afa9fb496', '936079c2-e32f-49b4-804f-7076768f8376', '<h1>صفحتي</h1>', 78, true, '2026-06-28T13:12:56.516Z', '2026-06-24T13:12:56.516Z'),
-  ('52f15a4e-11b5-4cec-8344-d6a264a6e73a', 'f49e3d9a-0601-46fc-8d60-b49afa9fb496', '94607b55-691a-442b-8285-5082fd7b4f80', '<h1>صفحتي</h1>', 72, true, '2026-06-28T13:12:56.516Z', '2026-06-24T13:12:56.516Z'),
-  ('53f15be1-97a1-4763-83ba-ff37eeb92b34', 'f49e3d9a-0601-46fc-8d60-b49afa9fb496', '8d607050-ef06-4ea2-8266-eef27c670ef2', '<h1>صفحتي</h1>', 74, true, '2026-06-28T13:12:56.516Z', '2026-06-24T13:12:56.516Z')
+  ('4fc15faf-0078-457b-8fb9-ead4503a152a', 'f29e3a74-fa29-420e-88b7-d87aecc81c82', '8135772c-1a49-471c-8648-3cfd09b7ebe4', '<h1>مدرستي</h1>', 0, false, '2026-07-12T05:39:20.239Z', '2026-07-11T21:39:20.239Z'),
+  ('4ec15e1c-8664-4ff2-8375-ade12d525de0', 'f29e3a74-fa29-420e-88b7-d87aecc81c82', '37f94044-3b27-4cba-8cde-fcfe7320fcfe', '<h1>مدرستي</h1>', 87, true, '2026-07-12T10:39:20.239Z', '2026-07-11T21:39:20.239Z'),
+  ('51c162d5-0c50-4a69-8d91-28bc5e11ad3e', 'f29e3a74-fa29-420e-88b7-d87aecc81c82', '38f941d7-c113-4731-8615-391afa0cc908', '<h1>مدرستي</h1>', 92, true, '2026-07-12T05:39:20.239Z', '2026-07-11T21:39:20.239Z'),
+  ('4bc15963-1827-4f57-83e6-863463e938ba', 'f29e3a74-fa29-420e-88b7-d87aecc81c82', '36f93eb1-cceb-4c1f-85ed-dd5203e45ad0', '<h1>مدرستي</h1>', 0, false, '2026-07-12T03:39:20.239Z', '2026-07-11T21:39:20.239Z'),
+  ('4cc15af6-a9eb-4ebc-81ad-59bb6f6ac99b', 'f29e3a74-fa29-420e-88b7-d87aecc81c82', '31f936d2-5eae-4b84-8f57-4d5690a7b256', '<h1>مدرستي</h1>', 74, true, '2026-07-12T23:39:20.239Z', '2026-07-11T21:39:20.239Z'),
+  ('56c16ab4-b5c2-43aa-81cf-c46e20c843e5', 'f29e3a74-fa29-420e-88b7-d87aecc81c82', 'a3674eb7-dabd-4175-89da-3fc27e24c02c', '<h1>مدرستي</h1>', 0, false, '2026-07-12T12:39:20.239Z', '2026-07-11T21:39:20.239Z'),
+  ('26673f44-0f08-43ce-896f-5c8a356fa312', 'f29e3a74-fa29-420e-88b7-d87aecc81c82', 'a2674d24-60a9-4bec-83d3-189380310891', '<h1>مدرستي</h1>', 80, true, '2026-07-12T17:39:20.239Z', '2026-07-11T21:39:20.239Z'),
+  ('276740d7-94f4-4e45-84c6-c916ebc5b6f1', 'f29e3a74-fa29-420e-88b7-d87aecc81c82', 'a56751dd-e695-4663-83f2-57be8bfc5840', '<h1>مدرستي</h1>', 71, true, '2026-07-13T02:39:20.239Z', '2026-07-11T21:39:20.239Z'),
+  ('2867426a-1adf-48bc-82b8-bad643473b26', 'f29e3a74-fa29-420e-88b7-d87aecc81c82', 'a467504a-6c80-40da-8371-87f7010e8212', '<h1>مدرستي</h1>', 0, false, '2026-07-13T01:39:20.239Z', '2026-07-11T21:39:20.239Z'),
+  ('296743fd-a0cb-4333-8765-37f32ca33073', 'f29e3a74-fa29-420e-88b7-d87aecc81c82', '9f67486b-f26c-4b51-8d0b-d33a91d3e3bc', '<h1>مدرستي</h1>', 95, true, '2026-07-12T02:39:20.239Z', '2026-07-11T21:39:20.239Z'),
+  ('226738f8-26b7-4daa-84d0-b552491ec6a2', 'f29e3a74-fa29-420e-88b7-d87aecc81c82', '9e6746d8-7858-45c8-819c-0dcf016bfaca', '<h1>مدرستي</h1>', 0, false, '2026-07-12T21:39:20.239Z', '2026-07-11T21:39:20.239Z'),
+  ('23673a8b-aca3-4821-8703-b9d56d00a92a', 'f29e3a74-fa29-420e-88b7-d87aecc81c82', 'a1674b91-fe44-403f-8f23-7bae9fab7bd0', '<h1>مدرستي</h1>', 74, true, '2026-07-12T23:39:20.239Z', '2026-07-11T21:39:20.239Z'),
+  ('1e6732ac-3e66-4786-8001-852a5ccdea32', 'f29e3a74-fa29-420e-88b7-d87aecc81c82', '9a67408c-9007-4fa4-8a60-cf282a6ed030', '<h1>مدرستي</h1>', 69, true, '2026-07-13T04:39:20.239Z', '2026-07-11T21:39:20.239Z'),
+  ('1f67343f-c452-41fd-824c-a4a3ee3b9b63', 'f29e3a74-fa29-420e-88b7-d87aecc81c82', '9160769c-d757-44c6-8637-025a68b7eb62', '<h1>مدرستي</h1>', 99, true, '2026-07-11T22:39:20.239Z', '2026-07-11T21:39:20.239Z'),
+  ('986eae7f-0ba2-471f-86c3-336a0a411159', 'f29e3a74-fa29-420e-88b7-d87aecc81c82', '9260782f-5d43-4f3d-830d-cb8eeefa3b76', '<h1>مدرستي</h1>', 92, true, '2026-07-12T05:39:20.239Z', '2026-07-11T21:39:20.239Z'),
+  ('976eacec-918e-4196-86e0-9d7a28fcde82', 'f29e3a74-fa29-420e-88b7-d87aecc81c82', '936079c2-e32f-49b4-804f-7076768f8376', '<h1>مدرستي</h1>', 65, true, '2026-07-13T08:39:20.239Z', '2026-07-11T21:39:20.239Z'),
+  ('996eb012-9d65-4684-840b-769636d47696', 'f29e3a74-fa29-420e-88b7-d87aecc81c82', '8d607050-ef06-4ea2-8266-eef27c670ef2', '<h1>مدرستي</h1>', 86, true, '2026-07-12T11:39:20.239Z', '2026-07-11T21:39:20.239Z'),
+  ('82a666a1-2599-4ec9-858c-00798a840056', 'f49e3d9a-0601-46fc-8d60-b49afa9fb496', '32f93865-e49a-45fb-8299-c826217937e6', '<h1>صفحتي</h1>', 79, true, '2026-06-28T21:39:20.239Z', '2026-06-24T21:39:20.239Z'),
+  ('81a6650e-ab85-4940-8a23-0c4e2d2bce4e', 'f49e3d9a-0601-46fc-8d60-b49afa9fb496', 'a3674eb7-dabd-4175-89da-3fc27e24c02c', '<h1>صفحتي</h1>', 57, true, '2026-06-28T21:39:20.239Z', '2026-06-24T21:39:20.239Z'),
+  ('80a6637b-3171-43b7-84e2-8af34b217973', 'f49e3d9a-0601-46fc-8d60-b49afa9fb496', 'a2674d24-60a9-4bec-83d3-189380310891', '<h1>صفحتي</h1>', 52, true, '2026-06-28T21:39:20.239Z', '2026-06-24T21:39:20.239Z'),
+  ('7fa661e8-b75c-4e2e-8370-5603a3703601', 'f49e3d9a-0601-46fc-8d60-b49afa9fb496', 'a56751dd-e695-4663-83f2-57be8bfc5840', '<h1>صفحتي</h1>', 77, true, '2026-06-28T21:39:20.239Z', '2026-06-24T21:39:20.239Z'),
+  ('86a66ced-3d48-48a5-8441-15bb8c3ef359', 'f49e3d9a-0601-46fc-8d60-b49afa9fb496', 'a467504a-6c80-40da-8371-87f7010e8212', '<h1>صفحتي</h1>', 56, true, '2026-06-28T21:39:20.239Z', '2026-06-24T21:39:20.239Z'),
+  ('85a66b5a-c334-431c-8692-f84648dafe76', 'f49e3d9a-0601-46fc-8d60-b49afa9fb496', '9f67486b-f26c-4b51-8d0b-d33a91d3e3bc', '<h1>صفحتي</h1>', 72, true, '2026-06-28T21:39:20.239Z', '2026-06-24T21:39:20.239Z'),
+  ('83a66834-cf0c-480a-8caa-403e52b2903e', 'f49e3d9a-0601-46fc-8d60-b49afa9fb496', 'a1674b91-fe44-403f-8f23-7bae9fab7bd0', '<h1>صفحتي</h1>', 52, true, '2026-06-28T21:39:20.239Z', '2026-06-24T21:39:20.239Z'),
+  ('7aa65a09-54f7-4281-8e51-a888cf9e4c8a', 'f49e3d9a-0601-46fc-8d60-b49afa9fb496', 'a06749fe-842f-4ab6-8448-b348249744b4', '<h1>صفحتي</h1>', 79, true, '2026-06-28T21:39:20.239Z', '2026-06-24T21:39:20.239Z'),
+  ('56f1609a-fa06-4310-8530-8fc7650f7c3a', 'f49e3d9a-0601-46fc-8d60-b49afa9fb496', '9a67408c-9007-4fa4-8a60-cf282a6ed030', '<h1>صفحتي</h1>', 70, true, '2026-06-28T21:39:20.239Z', '2026-06-24T21:39:20.239Z'),
+  ('57f1622d-7ff2-4d87-8803-4faad7e38fb4', 'f49e3d9a-0601-46fc-8d60-b49afa9fb496', '9160769c-d757-44c6-8637-025a68b7eb62', '<h1>صفحتي</h1>', 68, true, '2026-06-28T21:39:20.239Z', '2026-06-24T21:39:20.239Z'),
+  ('55f15f07-8bc9-4275-821c-7628ee1bb217', 'f49e3d9a-0601-46fc-8d60-b49afa9fb496', '936079c2-e32f-49b4-804f-7076768f8376', '<h1>صفحتي</h1>', 78, true, '2026-06-28T21:39:20.239Z', '2026-06-24T21:39:20.239Z'),
+  ('52f15a4e-11b5-4cec-8344-d6a264a6e73a', 'f49e3d9a-0601-46fc-8d60-b49afa9fb496', '94607b55-691a-442b-8285-5082fd7b4f80', '<h1>صفحتي</h1>', 72, true, '2026-06-28T21:39:20.239Z', '2026-06-24T21:39:20.239Z'),
+  ('53f15be1-97a1-4763-83ba-ff37eeb92b34', 'f49e3d9a-0601-46fc-8d60-b49afa9fb496', '8d607050-ef06-4ea2-8266-eef27c670ef2', '<h1>صفحتي</h1>', 74, true, '2026-06-28T21:39:20.239Z', '2026-06-24T21:39:20.239Z')
 on conflict (competition_id, student_id) do nothing;
 
 -- ── Earned badges ──────────────────────────────────────────────────────────
 insert into student_badges (student_id, badge_code, earned_at) values
-  ('8135772c-1a49-471c-8648-3cfd09b7ebe4', 'html_starter', '2026-06-12T13:12:56.516Z'),
-  ('8135772c-1a49-471c-8648-3cfd09b7ebe4', 'css_designer', '2026-06-17T13:12:56.516Z'),
-  ('38f941d7-c113-4731-8615-391afa0cc908', 'html_starter', '2026-06-11T13:12:56.516Z'),
-  ('38f941d7-c113-4731-8615-391afa0cc908', 'css_designer', '2026-06-15T13:12:56.516Z'),
-  ('35f93d1e-46ff-41a8-8306-6cb67cf88ec6', 'html_starter', '2026-06-11T13:12:56.516Z'),
-  ('36f93eb1-cceb-4c1f-85ed-dd5203e45ad0', 'html_starter', '2026-06-11T13:12:56.516Z'),
-  ('33f939f8-52d6-4696-812f-df6e86d0208e', 'html_starter', '2026-06-11T13:12:56.516Z'),
-  ('31f936d2-5eae-4b84-8f57-4d5690a7b256', 'html_starter', '2026-06-13T13:12:56.516Z'),
-  ('32f93865-e49a-45fb-8299-c826217937e6', 'css_designer', '2026-06-17T13:12:56.516Z'),
-  ('32f93865-e49a-45fb-8299-c826217937e6', 'js_beginner', '2026-06-20T13:12:56.516Z'),
-  ('a3674eb7-dabd-4175-89da-3fc27e24c02c', 'html_starter', '2026-06-12T13:12:56.516Z'),
-  ('a2674d24-60a9-4bec-83d3-189380310891', 'html_starter', '2026-06-11T13:12:56.516Z'),
-  ('a2674d24-60a9-4bec-83d3-189380310891', 'css_designer', '2026-06-16T13:12:56.516Z'),
-  ('a56751dd-e695-4663-83f2-57be8bfc5840', 'html_starter', '2026-06-12T13:12:56.516Z'),
-  ('a467504a-6c80-40da-8371-87f7010e8212', 'html_starter', '2026-06-12T13:12:56.516Z'),
-  ('a467504a-6c80-40da-8371-87f7010e8212', 'css_designer', '2026-06-16T13:12:56.516Z'),
-  ('9f67486b-f26c-4b51-8d0b-d33a91d3e3bc', 'css_designer', '2026-06-17T13:12:56.516Z'),
-  ('9f67486b-f26c-4b51-8d0b-d33a91d3e3bc', 'js_beginner', '2026-06-20T13:12:56.516Z'),
-  ('9e6746d8-7858-45c8-819c-0dcf016bfaca', 'js_beginner', '2026-06-20T13:12:56.516Z'),
-  ('a1674b91-fe44-403f-8f23-7bae9fab7bd0', 'html_starter', '2026-06-11T13:12:56.516Z'),
-  ('a1674b91-fe44-403f-8f23-7bae9fab7bd0', 'js_beginner', '2026-06-21T13:12:56.516Z'),
-  ('a06749fe-842f-4ab6-8448-b348249744b4', 'html_starter', '2026-06-04T13:12:56.516Z'),
-  ('a06749fe-842f-4ab6-8448-b348249744b4', 'js_beginner', '2026-06-07T13:12:56.516Z'),
-  ('9b67421f-0a1b-452d-86e8-378cea583074', 'html_starter', '2026-06-04T13:12:56.516Z'),
-  ('9b67421f-0a1b-452d-86e8-378cea583074', 'js_beginner', '2026-06-07T13:12:56.516Z'),
-  ('9b67421f-0a1b-452d-86e8-378cea583074', 'problem_solver', '2026-06-20T13:12:56.516Z'),
-  ('9a67408c-9007-4fa4-8a60-cf282a6ed030', 'html_starter', '2026-06-04T13:12:56.516Z'),
-  ('9a67408c-9007-4fa4-8a60-cf282a6ed030', 'js_beginner', '2026-06-07T13:12:56.516Z'),
-  ('9a67408c-9007-4fa4-8a60-cf282a6ed030', 'problem_solver', '2026-06-21T13:12:56.516Z'),
-  ('9160769c-d757-44c6-8637-025a68b7eb62', 'html_starter', '2026-06-05T13:12:56.516Z'),
-  ('9160769c-d757-44c6-8637-025a68b7eb62', 'js_beginner', '2026-06-07T13:12:56.516Z'),
-  ('9160769c-d757-44c6-8637-025a68b7eb62', 'problem_solver', '2026-06-21T13:12:56.516Z'),
-  ('9260782f-5d43-4f3d-830d-cb8eeefa3b76', 'html_starter', '2026-06-04T13:12:56.516Z'),
-  ('9260782f-5d43-4f3d-830d-cb8eeefa3b76', 'js_beginner', '2026-06-09T13:12:56.516Z'),
-  ('9260782f-5d43-4f3d-830d-cb8eeefa3b76', 'problem_solver', '2026-06-19T13:12:56.516Z'),
-  ('936079c2-e32f-49b4-804f-7076768f8376', 'js_beginner', '2026-06-07T13:12:56.516Z'),
-  ('94607b55-691a-442b-8285-5082fd7b4f80', 'html_starter', '2026-06-05T13:12:56.516Z'),
-  ('94607b55-691a-442b-8285-5082fd7b4f80', 'js_beginner', '2026-06-07T13:12:56.516Z'),
-  ('94607b55-691a-442b-8285-5082fd7b4f80', 'problem_solver', '2026-06-19T13:12:56.516Z'),
-  ('94607b55-691a-442b-8285-5082fd7b4f80', 'ai_explorer', '2026-06-27T13:12:56.516Z'),
-  ('8d607050-ef06-4ea2-8266-eef27c670ef2', 'html_starter', '2026-06-05T13:12:56.516Z'),
-  ('8d607050-ef06-4ea2-8266-eef27c670ef2', 'js_beginner', '2026-06-07T13:12:56.516Z')
+  ('8135772c-1a49-471c-8648-3cfd09b7ebe4', 'html_starter', '2026-06-12T21:39:20.239Z'),
+  ('8135772c-1a49-471c-8648-3cfd09b7ebe4', 'css_designer', '2026-06-17T21:39:20.239Z'),
+  ('38f941d7-c113-4731-8615-391afa0cc908', 'html_starter', '2026-06-11T21:39:20.239Z'),
+  ('38f941d7-c113-4731-8615-391afa0cc908', 'css_designer', '2026-06-15T21:39:20.239Z'),
+  ('35f93d1e-46ff-41a8-8306-6cb67cf88ec6', 'html_starter', '2026-06-11T21:39:20.239Z'),
+  ('36f93eb1-cceb-4c1f-85ed-dd5203e45ad0', 'html_starter', '2026-06-11T21:39:20.239Z'),
+  ('33f939f8-52d6-4696-812f-df6e86d0208e', 'html_starter', '2026-06-11T21:39:20.239Z'),
+  ('31f936d2-5eae-4b84-8f57-4d5690a7b256', 'html_starter', '2026-06-13T21:39:20.239Z'),
+  ('32f93865-e49a-45fb-8299-c826217937e6', 'css_designer', '2026-06-17T21:39:20.239Z'),
+  ('32f93865-e49a-45fb-8299-c826217937e6', 'js_beginner', '2026-06-20T21:39:20.239Z'),
+  ('a3674eb7-dabd-4175-89da-3fc27e24c02c', 'html_starter', '2026-06-12T21:39:20.239Z'),
+  ('a2674d24-60a9-4bec-83d3-189380310891', 'html_starter', '2026-06-11T21:39:20.239Z'),
+  ('a2674d24-60a9-4bec-83d3-189380310891', 'css_designer', '2026-06-16T21:39:20.239Z'),
+  ('a56751dd-e695-4663-83f2-57be8bfc5840', 'html_starter', '2026-06-12T21:39:20.239Z'),
+  ('a467504a-6c80-40da-8371-87f7010e8212', 'html_starter', '2026-06-12T21:39:20.239Z'),
+  ('a467504a-6c80-40da-8371-87f7010e8212', 'css_designer', '2026-06-16T21:39:20.239Z'),
+  ('9f67486b-f26c-4b51-8d0b-d33a91d3e3bc', 'css_designer', '2026-06-17T21:39:20.239Z'),
+  ('9f67486b-f26c-4b51-8d0b-d33a91d3e3bc', 'js_beginner', '2026-06-20T21:39:20.239Z'),
+  ('9e6746d8-7858-45c8-819c-0dcf016bfaca', 'js_beginner', '2026-06-20T21:39:20.239Z'),
+  ('a1674b91-fe44-403f-8f23-7bae9fab7bd0', 'html_starter', '2026-06-11T21:39:20.239Z'),
+  ('a1674b91-fe44-403f-8f23-7bae9fab7bd0', 'js_beginner', '2026-06-21T21:39:20.239Z'),
+  ('a06749fe-842f-4ab6-8448-b348249744b4', 'html_starter', '2026-06-04T21:39:20.239Z'),
+  ('a06749fe-842f-4ab6-8448-b348249744b4', 'js_beginner', '2026-06-07T21:39:20.239Z'),
+  ('9b67421f-0a1b-452d-86e8-378cea583074', 'html_starter', '2026-06-04T21:39:20.239Z'),
+  ('9b67421f-0a1b-452d-86e8-378cea583074', 'js_beginner', '2026-06-07T21:39:20.239Z'),
+  ('9b67421f-0a1b-452d-86e8-378cea583074', 'problem_solver', '2026-06-20T21:39:20.239Z'),
+  ('9a67408c-9007-4fa4-8a60-cf282a6ed030', 'html_starter', '2026-06-04T21:39:20.239Z'),
+  ('9a67408c-9007-4fa4-8a60-cf282a6ed030', 'js_beginner', '2026-06-07T21:39:20.239Z'),
+  ('9a67408c-9007-4fa4-8a60-cf282a6ed030', 'problem_solver', '2026-06-21T21:39:20.239Z'),
+  ('9160769c-d757-44c6-8637-025a68b7eb62', 'html_starter', '2026-06-05T21:39:20.239Z'),
+  ('9160769c-d757-44c6-8637-025a68b7eb62', 'js_beginner', '2026-06-07T21:39:20.239Z'),
+  ('9160769c-d757-44c6-8637-025a68b7eb62', 'problem_solver', '2026-06-21T21:39:20.239Z'),
+  ('9260782f-5d43-4f3d-830d-cb8eeefa3b76', 'html_starter', '2026-06-04T21:39:20.239Z'),
+  ('9260782f-5d43-4f3d-830d-cb8eeefa3b76', 'js_beginner', '2026-06-09T21:39:20.239Z'),
+  ('9260782f-5d43-4f3d-830d-cb8eeefa3b76', 'problem_solver', '2026-06-19T21:39:20.239Z'),
+  ('936079c2-e32f-49b4-804f-7076768f8376', 'js_beginner', '2026-06-07T21:39:20.239Z'),
+  ('94607b55-691a-442b-8285-5082fd7b4f80', 'html_starter', '2026-06-05T21:39:20.239Z'),
+  ('94607b55-691a-442b-8285-5082fd7b4f80', 'js_beginner', '2026-06-07T21:39:20.239Z'),
+  ('94607b55-691a-442b-8285-5082fd7b4f80', 'problem_solver', '2026-06-19T21:39:20.239Z'),
+  ('94607b55-691a-442b-8285-5082fd7b4f80', 'ai_explorer', '2026-06-27T21:39:20.239Z'),
+  ('8d607050-ef06-4ea2-8266-eef27c670ef2', 'html_starter', '2026-06-05T21:39:20.239Z'),
+  ('8d607050-ef06-4ea2-8266-eef27c670ef2', 'js_beginner', '2026-06-07T21:39:20.239Z')
 on conflict do nothing;
+
+-- ── Announcements ──────────────────────────────────────────────────────────
+insert into announcements (id, school_id, class_id, author_id, title, body, created_at) values
+  ('372066d9-f66d-4789-83eb-22eb02d8e1e6', '060ad0e3-e11d-494d-818e-81652e7280a3', null, '4654a258-7a3c-4020-8c68-6278c0916278', 'انطلاق مسابقة البطاقة الأجمل 🏆', 'بدأت مسابقة هذا الأسبوع! صمّموا بطاقة تعريف بالمدرسة باستخدام HTML و CSS. آخر موعد للتسليم بعد ثلاثة أيام — بالتوفيق للجميع.', '2026-07-11T21:39:20.239Z'),
+  ('34206220-7c59-4200-8879-e020b079e420', '060ad0e3-e11d-494d-818e-81652e7280a3', '4689de4f-3d00-4c09-8b89-a246838a5a58', '8e26b989-bb51-49c5-8577-704c4978834e', 'مراجعة درس CSS يوم الأربعاء', 'لاحظت أن عدداً منكم واجه صعوبة في الفاصلة المنقوطة وخاصية background-color. سنراجع الدرس معاً في حصة الأربعاء — أنهوا التمرين قبلها لو سمحتم.', '2026-07-12T21:39:20.239Z'),
+  ('352063b3-0245-4c77-8765-2fc43765b02a', '060ad0e3-e11d-494d-818e-81652e7280a3', null, '4654a258-7a3c-4020-8c68-6278c0916278', 'معرض مشاريع نهاية الفصل', 'سيعرض طلاب البرمجة مشاريعهم أمام أولياء الأمور في نهاية الفصل. أفضل ثلاثة مشاريع ستحصل على شهادات تقدير.', '2026-07-07T21:39:20.239Z')
+on conflict (id) do update set title = excluded.title, body = excluded.body;
 
 -- ── AI logs ────────────────────────────────────────────────────────────────
 -- Every AI interaction is on the record for the teacher. Seeded so the review
 -- surface isn't empty when you show it to a principal.
 insert into ai_logs (id, school_id, user_id, class_id, feature, prompt, response, created_at) values
-  ('5db57477-b7bd-4569-815f-70ee21572f9e', '060ad0e3-e11d-494d-818e-81652e7280a3', '8135772c-1a49-471c-8648-3cfd09b7ebe4', '4689de4f-3d00-4c09-8b89-a246838a5a58', 'hint', 'تمرين: ابنِ صفحة التعريف الخاصة بك — طلب تلميح رقم 1', 'ابدأ بالعنوان: <h1>اسمي ...</h1>. استخدم اسمك الأول فقط.', '2026-07-10T13:12:56.516Z'),
-  ('5eb5760a-3da9-4fe0-831c-39ea9c5ec5ea', '060ad0e3-e11d-494d-818e-81652e7280a3', '38f941d7-c113-4731-8615-391afa0cc908', '4689de4f-3d00-4c09-8b89-a246838a5a58', 'hint', 'تمرين: نسّق صفحتك — طلب تلميح رقم 2', 'داخل الأقواس المعقوفة ضع الخصائص. مثال: h1 { color: #2546eb; text-align: center; }', '2026-07-11T13:12:56.516Z'),
-  ('5fb5779d-c395-4a57-863d-f9236234a91f', '060ad0e3-e11d-494d-818e-81652e7280a3', '33f939f8-52d6-4696-812f-df6e86d0208e', '4689de4f-3d00-4c09-8b89-a246838a5a58', 'code_explanation', 'اشرح لي هذا الكود: for (let i = 1; i <= 5; i++) { console.log(i); }', 'هذه حلقة تكرار. تبدأ من 1 وتستمر ما دام i أصغر من أو يساوي 5، وفي كل دورة تزيد i بمقدار واحد وتطبع قيمته.', '2026-07-12T13:12:56.516Z'),
-  ('58b56c98-4980-44ce-8135-8856a2365166', '060ad0e3-e11d-494d-818e-81652e7280a3', '8e26b989-bb51-49c5-8577-704c4978834e', null, 'quiz_generator', 'ولّد اختباراً من درس: CSS — تنسيق الصفحة', 'تم توليد 3 أسئلة (اختيار من متعدد، صح/خطأ، فهم كود).', '2026-07-12T13:12:56.516Z'),
-  ('59b56e2b-cf6c-4f45-8692-63e9229221d7', '060ad0e3-e11d-494d-818e-81652e7280a3', '8e26b989-bb51-49c5-8577-704c4978834e', null, 'lesson_simplifier', 'بسّط درس: JavaScript — الحلقات', 'نسخة مبسّطة بلغة أسهل، مع أمثلة من الحياة اليومية.', '2026-07-09T13:12:56.516Z')
+  ('5db57477-b7bd-4569-815f-70ee21572f9e', '060ad0e3-e11d-494d-818e-81652e7280a3', '8135772c-1a49-471c-8648-3cfd09b7ebe4', '4689de4f-3d00-4c09-8b89-a246838a5a58', 'hint', 'تمرين: ابنِ صفحة التعريف الخاصة بك — طلب تلميح رقم 1', 'ابدأ بالعنوان: <h1>اسمي ...</h1>. استخدم اسمك الأول فقط.', '2026-07-10T21:39:20.239Z'),
+  ('5eb5760a-3da9-4fe0-831c-39ea9c5ec5ea', '060ad0e3-e11d-494d-818e-81652e7280a3', '38f941d7-c113-4731-8615-391afa0cc908', '4689de4f-3d00-4c09-8b89-a246838a5a58', 'hint', 'تمرين: نسّق صفحتك — طلب تلميح رقم 2', 'داخل الأقواس المعقوفة ضع الخصائص. مثال: h1 { color: #2546eb; text-align: center; }', '2026-07-11T21:39:20.239Z'),
+  ('5fb5779d-c395-4a57-863d-f9236234a91f', '060ad0e3-e11d-494d-818e-81652e7280a3', '33f939f8-52d6-4696-812f-df6e86d0208e', '4689de4f-3d00-4c09-8b89-a246838a5a58', 'code_explanation', 'اشرح لي هذا الكود: for (let i = 1; i <= 5; i++) { console.log(i); }', 'هذه حلقة تكرار. تبدأ من 1 وتستمر ما دام i أصغر من أو يساوي 5، وفي كل دورة تزيد i بمقدار واحد وتطبع قيمته.', '2026-07-12T21:39:20.239Z'),
+  ('58b56c98-4980-44ce-8135-8856a2365166', '060ad0e3-e11d-494d-818e-81652e7280a3', '8e26b989-bb51-49c5-8577-704c4978834e', null, 'quiz_generator', 'ولّد اختباراً من درس: CSS — تنسيق الصفحة', 'تم توليد 3 أسئلة (اختيار من متعدد، صح/خطأ، فهم كود).', '2026-07-12T21:39:20.239Z'),
+  ('59b56e2b-cf6c-4f45-8692-63e9229221d7', '060ad0e3-e11d-494d-818e-81652e7280a3', '8e26b989-bb51-49c5-8577-704c4978834e', null, 'lesson_simplifier', 'بسّط درس: JavaScript — الحلقات', 'نسخة مبسّطة بلغة أسهل، مع أمثلة من الحياة اليومية.', '2026-07-09T21:39:20.239Z')
 on conflict (id) do nothing;
 
 -- ============================================================================

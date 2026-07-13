@@ -6,8 +6,10 @@ import { useState, useTransition } from "react";
 import {
   AlertTriangle,
   Bot,
+  Check,
   ClipboardCheck,
   FileCode2,
+  Megaphone,
   Plus,
   Sparkles,
   Users,
@@ -16,8 +18,10 @@ import {
 } from "lucide-react";
 import { useI18n } from "@/lib/i18n/client";
 import { Card, CardHeader, Chip, EmptyState, PageHeader, PlaceholderNote, ProgressBar, StatCard } from "@/components/ui";
+import { AnnouncementsCard } from "@/components/announcements/AnnouncementsCard";
 import { cn, formatDate } from "@/lib/utils";
 import type { AiFeature, Klass, Lesson, Role, Submission } from "@/types";
+import type { AnnouncementRow } from "@/lib/data/queries";
 import type { ClassStats, CommonMistake, StudentProgress } from "@/lib/data/analytics";
 import type { GeneratedQuestion } from "@/lib/ai/provider";
 
@@ -58,24 +62,30 @@ interface Actions {
     lang: "ar" | "en",
   ) => Promise<{ questions: GeneratedQuestion[]; note: string }>;
   requestLessonSimplification: (lessonId: string, lang: "ar" | "en") => Promise<string>;
+  approveGeneratedQuiz: (lessonId: string, classId: string) => Promise<{ ok: boolean }>;
+  createAnnouncement: (formData: FormData) => Promise<void>;
 }
 
 export function TeacherDashboard({
   classes,
   detail,
   lessons,
+  announcements,
   aiLogs,
   actions,
 }: {
   classes: Klass[];
   detail: Detail | null;
   lessons: Lesson[];
+  announcements: AnnouncementRow[];
   aiLogs: AiLogRow[];
   actions: Actions;
 }) {
   const { t, pick } = useI18n();
   const router = useRouter();
-  const [modal, setModal] = useState<null | "class" | "student" | "assign" | "quiz" | "simplify">(null);
+  const [modal, setModal] = useState<null | "class" | "student" | "assign" | "quiz" | "simplify" | "announce">(
+    null,
+  );
 
   return (
     <div className="space-y-6">
@@ -125,7 +135,7 @@ export function TeacherDashboard({
         </Card>
       ) : (
         <>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="stagger grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <StatCard
               label={t("common.students")}
               value={detail.stats.studentCount}
@@ -168,6 +178,10 @@ export function TeacherDashboard({
             <button onClick={() => setModal("simplify")} className="btn-ai">
               <Bot className="h-4 w-4" />
               {t("teacher.aiSimplify")}
+            </button>
+            <button onClick={() => setModal("announce")} className="btn-secondary">
+              <Megaphone className="h-4 w-4" />
+              {t("ann.new")}
             </button>
 
             <AiHintsToggle
@@ -302,6 +316,16 @@ export function TeacherDashboard({
               )}
             </Card>
           </div>
+
+          <AnnouncementsCard
+            items={announcements}
+            action={
+              <button onClick={() => setModal("announce")} className="btn-ghost text-sm">
+                <Plus className="h-4 w-4" />
+                {t("ann.new")}
+              </button>
+            }
+          />
         </>
       )}
 
@@ -407,7 +431,55 @@ export function TeacherDashboard({
 
       {modal === "quiz" && (
         <Modal title={t("teacher.aiQuizGen")} onClose={() => setModal(null)} wide>
-          <QuizGenerator lessons={lessons} generate={actions.requestQuizGeneration} />
+          <QuizGenerator
+            lessons={lessons}
+            classId={detail?.klass.id ?? null}
+            generate={actions.requestQuizGeneration}
+            approve={actions.approveGeneratedQuiz}
+          />
+        </Modal>
+      )}
+
+      {modal === "announce" && (
+        <Modal title={t("ann.new")} onClose={() => setModal(null)}>
+          <form
+            action={async (fd) => {
+              await actions.createAnnouncement(fd);
+              setModal(null);
+              router.refresh();
+            }}
+            className="space-y-4"
+          >
+            <div>
+              <label className="label" htmlFor="ann_title">
+                {t("ann.titleField")}
+              </label>
+              <input id="ann_title" name="title" required className="field" />
+            </div>
+            <div>
+              <label className="label" htmlFor="ann_body">
+                {t("ann.bodyField")}
+              </label>
+              <textarea id="ann_body" name="body" rows={4} className="field resize-none" />
+            </div>
+            <div>
+              <label className="label" htmlFor="ann_class">
+                {t("ann.audience")}
+              </label>
+              <select id="ann_class" name="class_id" className="field" defaultValue={detail?.klass.id ?? "school"}>
+                <option value="school">{t("ann.school")}</option>
+                {classes.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <button type="submit" className="btn-primary w-full">
+              <Megaphone className="h-4 w-4" />
+              {t("ann.post")}
+            </button>
+          </form>
         </Modal>
       )}
 
@@ -495,20 +567,37 @@ function AiHintsToggle({
 
 function QuizGenerator({
   lessons,
+  classId,
   generate,
+  approve,
 }: {
   lessons: Lesson[];
+  classId: string | null;
   generate: (lessonId: string, lang: "ar" | "en") => Promise<{ questions: GeneratedQuestion[]; note: string }>;
+  approve: (lessonId: string, classId: string) => Promise<{ ok: boolean }>;
 }) {
   const { t, lang, pick } = useI18n();
+  const router = useRouter();
   const [lessonId, setLessonId] = useState(lessons[0]?.id ?? "");
   const [result, setResult] = useState<{ questions: GeneratedQuestion[]; note: string } | null>(null);
   const [loading, setLoading] = useState(false);
+  const [approving, setApproving] = useState(false);
+  const [approved, setApproved] = useState(false);
 
   async function run() {
     setLoading(true);
+    setApproved(false);
     setResult(await generate(lessonId, lang));
     setLoading(false);
+  }
+
+  async function publish() {
+    if (!classId) return;
+    setApproving(true);
+    const { ok } = await approve(lessonId, classId);
+    setApproved(ok);
+    setApproving(false);
+    if (ok) router.refresh();
   }
 
   return (
@@ -542,7 +631,23 @@ function QuizGenerator({
 
       {result && (
         <div className="space-y-3">
-          <p className="text-sm font-medium text-violet-700">{result.note}</p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm font-medium text-violet-700">{result.note}</p>
+
+            {/* The review-then-approve step: publishing is deliberate, never automatic. */}
+            {classId &&
+              (approved ? (
+                <p className="flex items-center gap-1.5 rounded-xl bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-700">
+                  <Check className="h-4 w-4" />
+                  {t("teacher.quizApproved")}
+                </p>
+              ) : (
+                <button onClick={publish} disabled={approving} className="btn-primary">
+                  <Check className="h-4 w-4" />
+                  {approving ? t("common.loading") : t("teacher.approveQuiz")}
+                </button>
+              ))}
+          </div>
 
           {result.questions.map((q, i) => (
             <div key={i} className="rounded-xl border border-slate-200 p-4">

@@ -182,7 +182,7 @@ function HeroPreview() {
   const { t } = useI18n();
 
   return (
-    <div className="animate-fade-up rounded-2xl border border-slate-200 bg-white p-2 shadow-lift lg:p-3">
+    <div className="animate-fade-up animate-float rounded-2xl border border-slate-200 bg-white p-2 shadow-lift lg:p-3">
       <div className="flex items-center gap-1.5 px-2 py-2">
         <span className="h-2.5 w-2.5 rounded-full bg-rose-300" />
         <span className="h-2.5 w-2.5 rounded-full bg-amber-300" />
@@ -262,7 +262,7 @@ function Benefits() {
         <p className="mt-3 text-slate-600">{t("benefits.subtitle")}</p>
       </div>
 
-      <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="stagger mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {items.map(({ icon: Icon, key, tone }) => (
           <div key={key} className="card card-hover">
             <span className={cn("flex h-11 w-11 items-center justify-center rounded-xl", tones[tone])}>

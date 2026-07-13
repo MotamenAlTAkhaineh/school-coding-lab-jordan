@@ -187,7 +187,20 @@ w(
 w("on conflict (id) do update set title_ar = excluded.title_ar, title_en = excluded.title_en;");
 w();
 
-const questions = QUIZZES.flatMap((q) => q.questions);
+const questions = [...QUIZZES, ...demo.classQuizzes].flatMap((q) => q.questions);
+
+w("-- ── Teacher-created class quizzes ──────────────────────────────────────────");
+w("insert into quizzes (id, lesson_id, class_id, title_ar, title_en, due_at, created_by) values");
+w(
+  demo.classQuizzes
+    .map(
+      (q) =>
+        `  (${s(uuid("quiz", q.id))}, ${q.lesson_id ? s(uuid("lesson", q.lesson_id)) : "null"}, ${q.class_id ? s(uuid("class", q.class_id)) : "null"}, ${s(q.title_ar)}, ${s(q.title_en)}, ${s(q.due_at)}, ${s(uuid("profile", q.created_by))})`,
+    )
+    .join(",\n"),
+);
+w("on conflict (id) do update set title_ar = excluded.title_ar, due_at = excluded.due_at;");
+w();
 
 w("-- ── Quiz questions ─────────────────────────────────────────────────────────");
 w(
@@ -215,13 +228,13 @@ w("-- student to a class; credentials are attached later (see the last section).
 w("-- Students carry a first name and a school ID, and nothing else — the");
 w("-- student_privacy CHECK in schema.sql will reject anything more.");
 w(
-  "insert into profiles (id, school_id, role, first_name, last_name, school_student_id, email, grade_level, avatar_emoji, points, streak_days) values",
+  "insert into profiles (id, school_id, role, first_name, last_name, school_student_id, email, grade_level, avatar_emoji, points, streak_days, last_active_date) values",
 );
 w(
   demo.profiles
     .map(
       (p) =>
-        `  (${s(uuid("profile", p.id))}, ${s(schoolId)}, ${s(p.role)}, ${s(p.first_name)}, ${s(p.last_name)}, ${s(p.school_student_id)}, ${s(p.email)}, ${n(p.grade_level)}, ${s(p.avatar_emoji)}, ${n(p.points)}, ${n(p.streak_days)})`,
+        `  (${s(uuid("profile", p.id))}, ${s(schoolId)}, ${s(p.role)}, ${s(p.first_name)}, ${s(p.last_name)}, ${s(p.school_student_id)}, ${s(p.email)}, ${n(p.grade_level)}, ${s(p.avatar_emoji)}, ${n(p.points)}, ${n(p.streak_days)}, ${s(p.last_active_date)})`,
     )
     .join(",\n"),
 );
@@ -334,6 +347,19 @@ w(
     .join(",\n"),
 );
 w("on conflict do nothing;");
+w();
+
+w("-- ── Announcements ──────────────────────────────────────────────────────────");
+w("insert into announcements (id, school_id, class_id, author_id, title, body, created_at) values");
+w(
+  demo.announcements
+    .map(
+      (a) =>
+        `  (${s(uuid("announcement", a.id))}, ${s(schoolId)}, ${a.class_id ? s(uuid("class", a.class_id)) : "null"}, ${s(uuid("profile", a.author_id))}, ${s(a.title)}, ${s(a.body)}, ${s(a.created_at)})`,
+    )
+    .join(",\n"),
+);
+w("on conflict (id) do update set title = excluded.title, body = excluded.body;");
 w();
 
 w("-- ── AI logs ────────────────────────────────────────────────────────────────");

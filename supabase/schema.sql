@@ -33,7 +33,7 @@ create type code_language    as enum ('html', 'css', 'javascript');
 create type submission_status as enum ('not_started', 'in_progress', 'passed');
 create type question_type    as enum ('multiple_choice', 'true_false', 'code_understanding');
 create type competition_status as enum ('upcoming', 'active', 'ended');
-create type ai_feature       as enum ('hint', 'quiz_generator', 'code_explanation', 'lesson_simplifier');
+create type ai_feature       as enum ('hint', 'quiz_generator', 'code_explanation', 'lesson_simplifier', 'chatbot');
 create type school_plan      as enum ('pilot', 'standard', 'premium');
 
 
@@ -75,6 +75,8 @@ create table profiles (
   avatar_emoji      text not null default '🙂',
   points            int not null default 0 check (points >= 0),
   streak_days       int not null default 0 check (streak_days >= 0),
+  -- Last day the student did graded work. Drives the streak counter.
+  last_active_date  timestamptz,
   created_at        timestamptz not null default now(),
 
   -- The privacy rule, enforced by the database:
@@ -348,6 +350,23 @@ create table student_badges (
 );
 
 
+-- ── announcements ───────────────────────────────────────────────────────────
+-- A notice from a teacher (to one class) or school-wide (class_id null).
+-- Single-language user content — no _ar/_en split.
+
+create table announcements (
+  id         uuid primary key default gen_random_uuid(),
+  school_id  uuid not null references schools(id)  on delete cascade,
+  class_id   uuid references classes(id) on delete cascade,
+  author_id  uuid not null references profiles(id) on delete cascade,
+  title      text not null,
+  body       text not null default '',
+  created_at timestamptz not null default now()
+);
+
+create index announcements_school_idx on announcements(school_id, created_at desc);
+
+
 -- ── ai_logs ─────────────────────────────────────────────────────────────────
 -- Every AI interaction, stored for teacher review. This table is the reason a
 -- school can say yes to AI in the classroom: nothing is off the record.
@@ -455,6 +474,7 @@ alter table competitions        enable row level security;
 alter table competition_entries enable row level security;
 alter table badges              enable row level security;
 alter table student_badges      enable row level security;
+alter table announcements       enable row level security;
 alter table ai_logs             enable row level security;
 
 
@@ -630,6 +650,28 @@ create policy student_badges_select on student_badges
 
 create policy student_badges_insert_self on student_badges
   for insert with check (student_id = auth_profile_id());
+
+
+-- announcements: school-wide ones are visible to the whole school; class ones
+-- to that class's students, its teacher, and admins. Only staff post.
+create policy announcements_select on announcements
+  for select using (
+    school_id = auth_school_id()
+    and (
+      class_id is null
+      or auth_in_class(class_id)
+      or auth_teaches_class(class_id)
+      or auth_role() = 'admin'
+    )
+  );
+
+create policy announcements_staff_insert on announcements
+  for insert with check (
+    school_id = auth_school_id() and auth_role() in ('teacher', 'admin')
+  );
+
+create policy announcements_author_delete on announcements
+  for delete using (author_id = auth_profile_id() or auth_role() = 'admin');
 
 
 -- ai_logs: a student may write their own and read their own. Teachers and admins

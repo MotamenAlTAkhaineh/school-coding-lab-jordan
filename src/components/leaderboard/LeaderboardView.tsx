@@ -40,10 +40,29 @@ export function LeaderboardView({
   const podium = rows.slice(0, 3);
   const rest = rows.slice(3);
   const medals = ["🥇", "🥈", "🥉"];
+  const me = rows.find((r) => r.studentId === currentUserId);
 
   return (
     <div className="space-y-6">
       <PageHeader title={t("lb.title")} subtitle={t("lb.subtitle")} />
+
+      {/* The student's own numbers come before anyone else's rank: a table that
+          only celebrates the top three demotivates everyone from #4 down. */}
+      {me && me.rank > 3 && (
+        <div className="animate-fade-up flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-brand-200 bg-gradient-to-l from-brand-50 to-white p-4">
+          <div className="flex items-center gap-3">
+            <span className="text-2xl">{me.avatar}</span>
+            <div>
+              <p className="text-sm font-bold text-slate-800">
+                {t("lb.personalBest")}: <span className="text-brand-700">{me.points}</span> {t("common.points")}
+                <span className="ms-2 text-slate-400">#{me.rank}</span>
+              </p>
+              <p className="text-xs text-slate-500">{t("lb.keepGoing")}</p>
+            </div>
+          </div>
+          <span className="chip bg-amber-50 text-amber-700">🏅 {me.badges}</span>
+        </div>
+      )}
 
       {scopes.length > 1 && (
         <div className="flex gap-2">

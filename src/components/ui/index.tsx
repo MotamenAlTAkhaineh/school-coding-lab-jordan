@@ -1,4 +1,5 @@
 import { cn, progressColor } from "@/lib/utils";
+import { CountUp } from "./motion";
 
 /*
  * Shared primitives. Small on purpose — the point is that every card, stat, and
@@ -77,7 +78,7 @@ export function StatCard({
       <div className="min-w-0">
         <p className="truncate text-sm text-slate-500">{label}</p>
         <p className="text-2xl font-bold text-slate-900">
-          {value}
+          {typeof value === "number" ? <CountUp value={value} /> : value}
           {suffix && <span className="ms-1 text-base font-medium text-slate-400">{suffix}</span>}
         </p>
       </div>

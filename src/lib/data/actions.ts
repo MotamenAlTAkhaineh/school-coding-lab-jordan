@@ -7,7 +7,27 @@ import { findCompetition, findLesson, findStudentClass, getLessonById } from "./
 import { evaluateExercise } from "@/lib/exercise/checker";
 import { LESSON_BADGE_MAP } from "@/lib/seed/badges";
 import { getHint, explainCode, generateQuiz, simplifyLesson, type GeneratedQuestion } from "@/lib/ai/provider";
-import type { AiFeature, Lang } from "@/types";
+import { chatReply } from "@/lib/ai/chatbot";
+import { QUIZZES } from "@/lib/seed/lessons";
+import type { AiFeature, ChatTurn, Lang, Profile } from "@/types";
+
+/**
+ * Streak bookkeeping: called from every graded action. One qualifying activity
+ * per day keeps the flame; a missed day resets to 1, not 0 — today's work
+ * always counts. (Research note: streaks are the most anxiety-prone mechanic
+ * for this age group, so we keep it gentle and never show "you lost X days".)
+ */
+function touchStreak(profile: Profile | undefined): void {
+  if (!profile) return;
+
+  const today = new Date().toISOString().slice(0, 10);
+  const last = profile.last_active_date?.slice(0, 10);
+  if (last === today) return;
+
+  const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  profile.streak_days = last === yesterday ? profile.streak_days + 1 : 1;
+  profile.last_active_date = new Date().toISOString();
+}
 
 /*
  * Write model. Server actions only — a student can never post a score directly,
@@ -76,6 +96,9 @@ export async function checkAnswer(lessonSlug: string, code: string): Promise<Che
 
   let newBadge: string | null = null;
 
+  // Any real attempt — pass or fail — keeps the streak alive. Effort counts.
+  touchStreak(store.profiles.find((p) => p.id === session.id));
+
   if (pointsAwarded > 0) {
     const profile = store.profiles.find((p) => p.id === session.id);
     if (profile) profile.points += pointsAwarded;
@@ -121,8 +144,8 @@ export async function submitQuiz(quizId: string, answers: Record<string, number>
   const session = await requireSession();
   const store = getStore();
 
-  const { QUIZZES } = await import("@/lib/seed/lessons");
-  const quiz = QUIZZES.find((q) => q.id === quizId);
+  // Lesson quizzes live in the curriculum, teacher-approved ones in the store.
+  const quiz = QUIZZES.find((q) => q.id === quizId) ?? store.classQuizzes.find((q) => q.id === quizId);
   if (!quiz) return { score: 0, maxScore: 0, correctIds: [], pointsAwarded: 0 };
 
   const correctIds: string[] = [];
@@ -157,6 +180,8 @@ export async function submitQuiz(quizId: string, answers: Record<string, number>
     const profile = store.profiles.find((p) => p.id === session.id);
     if (profile) profile.points += pointsAwarded;
   }
+
+  touchStreak(store.profiles.find((p) => p.id === session.id));
 
   revalidatePath("/student");
   revalidatePath("/leaderboard");
@@ -362,6 +387,7 @@ export async function addStudent(formData: FormData): Promise<void> {
     avatar_emoji: "🙂",
     points: 0,
     streak_days: 0,
+    last_active_date: null,
     created_at: new Date().toISOString(),
   });
 
@@ -516,6 +542,118 @@ export async function requestQuizGeneration(
   });
 
   return { questions, note: response.text };
+}
+
+/**
+ * "Approve as class quiz": takes the reviewed generator output and publishes it
+ * to a class with a one-week deadline. The MVP generator drafts from the
+ * lesson's own bank, so publishing copies those (bilingual) questions — the
+ * review-then-approve workflow is the part that must survive a live model.
+ */
+export async function approveGeneratedQuiz(lessonId: string, classId: string): Promise<{ ok: boolean }> {
+  const session = await requireRole("teacher", "admin");
+  const store = getStore();
+
+  const lesson = getLessonById(lessonId);
+  const source = QUIZZES.find((q) => q.id === lesson?.quiz_id);
+  const klass = store.classes.find((c) => c.id === classId);
+  if (!lesson || !source || !klass) return { ok: false };
+
+  const quizId = nextId("qz");
+  store.classQuizzes.push({
+    id: quizId,
+    lesson_id: lesson.id,
+    class_id: classId,
+    title_ar: `اختبار الشعبة: ${lesson.title_ar}`,
+    title_en: `Class quiz: ${lesson.title_en}`,
+    due_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+    created_by: session.id,
+    questions: source.questions.map((q, i) => ({ ...q, id: `${quizId}-q${i + 1}`, quiz_id: quizId })),
+  });
+
+  revalidatePath("/teacher");
+  revalidatePath("/student");
+  return { ok: true };
+}
+
+// ── Announcements ──────────────────────────────────────────────────────────
+
+export async function createAnnouncement(formData: FormData): Promise<void> {
+  const session = await requireRole("teacher", "admin");
+  const store = getStore();
+
+  const title = String(formData.get("title") ?? "").trim();
+  const body = String(formData.get("body") ?? "").trim();
+  if (!title) return;
+
+  // A teacher posts to one of their classes; "school" (admins, or a teacher's
+  // explicit choice) means class_id null — visible to every student.
+  const rawClassId = String(formData.get("class_id") ?? "");
+  const classId = rawClassId && rawClassId !== "school" ? rawClassId : null;
+
+  store.announcements.push({
+    id: nextId("ann"),
+    school_id: session.school_id,
+    class_id: classId,
+    author_id: session.id,
+    title,
+    body,
+    created_at: new Date().toISOString(),
+  });
+
+  revalidatePath("/teacher");
+  revalidatePath("/student");
+  revalidatePath("/admin");
+}
+
+// ── Chatbot ────────────────────────────────────────────────────────────────
+
+export interface ChatResponse {
+  text: string;
+  engine: "openai" | "demo";
+  disabled: boolean;
+}
+
+/**
+ * The role-scoped educational chatbot. Hard rules, enforced here and not in
+ * the client:
+ *  1. Students in a class whose teacher switched AI off get a refusal.
+ *  2. Every exchange is logged to ai_logs under the asking user's id.
+ *  3. Input is capped, so nobody pastes a novel (or a jailbreak scroll) in.
+ */
+export async function sendChatMessage(turns: ChatTurn[], lang: Lang): Promise<ChatResponse> {
+  const session = await requireSession();
+
+  const klass = findStudentClass(session.id);
+  if (session.role === "student" && klass && !klass.ai_hints_enabled) {
+    return {
+      text:
+        lang === "ar"
+          ? "أوقف معلمك المساعد الذكي لهذه الشعبة حالياً. اسأل معلمك مباشرة — أو راجع الدرس، فكل الشرح موجود هناك 📚"
+          : "Your teacher has switched the AI assistant off for this class right now. Ask your teacher directly — or revisit the lesson, everything is explained there 📚",
+      engine: "demo",
+      disabled: true,
+    };
+  }
+
+  const sanitized: ChatTurn[] = turns.slice(-10).map((t) => ({
+    role: t.role === "assistant" ? "assistant" : "user",
+    content: String(t.content ?? "").slice(0, 1000),
+  }));
+
+  const lastUser = sanitized.filter((t) => t.role === "user").at(-1);
+  const reply = await chatReply(session.role, sanitized, lang);
+
+  logAi({
+    schoolId: session.school_id,
+    userId: session.id,
+    classId: klass?.id ?? null,
+    feature: "chatbot",
+    prompt: lastUser?.content ?? "",
+    response: reply.text,
+  });
+
+  return { text: reply.text, engine: reply.engine, disabled: false };
 }
 
 export async function requestLessonSimplification(lessonId: string, lang: Lang): Promise<string> {

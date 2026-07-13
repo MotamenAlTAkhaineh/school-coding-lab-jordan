@@ -18,6 +18,7 @@ import {
 import { useI18n } from "@/lib/i18n/client";
 import { CodeEditor } from "./CodeEditor";
 import { Preview } from "./Preview";
+import { Confetti } from "@/components/ui/motion";
 import { evaluateExercise } from "@/lib/exercise/checker";
 import { cn } from "@/lib/utils";
 import type { Exercise, ExerciseCheck } from "@/types";
@@ -71,6 +72,7 @@ export function ExerciseWorkspace({
   const [hintIndex, setHintIndex] = useState(0);
   const [hint, setHint] = useState<string | null>(null);
   const [hintLoading, setHintLoading] = useState(false);
+  const [celebrate, setCelebrate] = useState(false);
 
   // Live checklist — updates as they type, so they can see themselves getting closer.
   const live = evaluateExercise(code, exercise.checks);
@@ -87,6 +89,9 @@ export function ExerciseWorkspace({
 
     if (result.allPassed) {
       setFeedback({ kind: "pass", points: result.pointsAwarded, badge: result.newBadge });
+      // A short burst, then gone — celebration research says under 2 seconds.
+      setCelebrate(true);
+      setTimeout(() => setCelebrate(false), 2200);
       router.refresh();
     } else {
       setFeedback({
@@ -116,6 +121,7 @@ export function ExerciseWorkspace({
 
   return (
     <div className="-mx-4 -my-6 flex h-[calc(100vh-61px)] flex-col lg:-mx-8 lg:-my-8">
+      {celebrate && <Confetti />}
       {/* Toolbar */}
       <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 bg-white px-4 py-2.5">
         <Link

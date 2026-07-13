@@ -1,6 +1,7 @@
 import { requireRole } from "@/lib/auth/session";
 import { StudentDashboard } from "@/components/student/StudentDashboard";
 import {
+  listAnnouncements,
   listAssignedLessons,
   listCompetitions,
   listStudentBadges,
@@ -43,9 +44,10 @@ export default async function StudentPage() {
         badgeCount: progress.badgeCount,
         passedCount: progress.passedCount,
         assignedCount: progress.assignedCount,
-        streak: 0,
+        streak: progress.student.streak_days,
         rank,
       }}
+      announcements={listAnnouncements(session.school_id, { classId: klass?.id ?? null, limit: 3 })}
       className={klass?.name ?? null}
       lessons={assigned}
       statuses={statuses}

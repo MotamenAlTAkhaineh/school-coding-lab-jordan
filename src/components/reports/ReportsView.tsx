@@ -3,6 +3,7 @@
 import { AlertTriangle, BarChart3, Download, TrendingUp } from "lucide-react";
 import { useI18n } from "@/lib/i18n/client";
 import { Card, CardHeader, Chip, PageHeader, PlaceholderNote, ProgressBar, StatCard } from "@/components/ui";
+import { downloadCsv } from "@/lib/csv";
 import type { ClassStats, SchoolStats } from "@/lib/data/analytics";
 import type { Difficulty } from "@/types";
 
@@ -37,20 +38,39 @@ export function ReportsView({
     .sort((a, b) => a.passRate - b.passRate)
     .slice(0, 3);
 
+  // A real export, not a placeholder: both tables in one Excel-ready file.
+  function exportCsv() {
+    const rows: (string | number)[][] = [
+      [t("reports.classPerf")],
+      [t("common.class"), t("common.teacher"), t("common.students"), `${t("reports.completionRate")} %`, `${t("reports.avgScore")} %`, t("admin.lessonsDone")],
+      ...classes.map((c) => [c.name, c.teacherName, c.studentCount, c.avgProgress, c.avgQuiz, c.lessonsCompleted]),
+      [],
+      [t("reports.lessonPerf")],
+      [t("app.nav.lessons"), t("lessons.filterDifficulty"), t("reports.attempts"), `${t("reports.passRate")} %`],
+      ...lessons.map((l) => [
+        `${l.position}. ${pick(l.titleAr, l.titleEn)}`,
+        t(`difficulty.${l.difficulty}`),
+        l.attempted,
+        l.passRate,
+      ]),
+    ];
+    downloadCsv(`school-coding-lab-report-${new Date().toISOString().slice(0, 10)}.csv`, rows);
+  }
+
   return (
     <div className="space-y-6">
       <PageHeader
         title={t("reports.title")}
         subtitle={t("reports.subtitle")}
         action={
-          <button className="btn-secondary" disabled title={t("reports.exportNote")}>
+          <button className="btn-secondary" onClick={exportCsv}>
             <Download className="h-4 w-4" />
-            {t("reports.export")}
+            {t("reports.export")} CSV
           </button>
         }
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="stagger grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label={t("admin.totalStudents")} value={stats.totalStudents} tone="brand" icon={<BarChart3 className="h-5 w-5" />} />
         <StatCard label={t("reports.completionRate")} value={`${stats.avgProgress}%`} tone="emerald" icon={<TrendingUp className="h-5 w-5" />} />
         <StatCard label={t("reports.avgScore")} value={`${stats.avgQuiz}%`} tone="amber" icon={<BarChart3 className="h-5 w-5" />} />

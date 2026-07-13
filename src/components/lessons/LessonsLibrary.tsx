@@ -69,7 +69,7 @@ export function LessonsLibrary({
           <EmptyState icon="🔍" message={t("lessons.empty")} />
         </Card>
       ) : (
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="stagger grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {filtered.map((lesson) => {
             const status = statuses[lesson.id] ?? "not_started";
             const assigned = assignedIds.includes(lesson.id);

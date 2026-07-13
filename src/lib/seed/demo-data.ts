@@ -1,11 +1,13 @@
 import type {
   AiLog,
+  Announcement,
   Assignment,
   ClassStudent,
   Competition,
   CompetitionEntry,
   Klass,
   Profile,
+  Quiz,
   QuizAttempt,
   School,
   StudentBadge,
@@ -13,7 +15,7 @@ import type {
 } from "@/types";
 // Explicit .ts extension: scripts/generate-seed.mjs loads this module directly
 // through Node's ESM loader, which (unlike the bundler) will not guess it.
-import { LESSONS } from "./lessons.ts";
+import { LESSONS, QUIZZES } from "./lessons.ts";
 
 /** Fixed reference point so seeded history is stable within a server process. */
 const NOW = Date.now();
@@ -72,6 +74,7 @@ function buildProfiles(): Profile[] {
       avatar_emoji: "👩‍💼",
       points: 0,
       streak_days: 0,
+      last_active_date: null,
       created_at: iso(-120),
     },
     {
@@ -86,6 +89,7 @@ function buildProfiles(): Profile[] {
       avatar_emoji: "👨‍🏫",
       points: 0,
       streak_days: 0,
+      last_active_date: null,
       created_at: iso(-115),
     },
     {
@@ -100,6 +104,7 @@ function buildProfiles(): Profile[] {
       avatar_emoji: "👩‍🏫",
       points: 0,
       streak_days: 0,
+      last_active_date: null,
       created_at: iso(-110),
     },
   ];
@@ -120,7 +125,10 @@ function buildProfiles(): Profile[] {
       grade_level: grade,
       avatar_emoji: AVATARS[i % AVATARS.length],
       points: isDemoStudent ? 240 : Math.floor(rng() * 300) + 40,
-      streak_days: Math.floor(rng() * 6),
+      // The demo student's streak is live: their last activity was yesterday,
+      // so the first exercise they pass in a demo visibly bumps 3 → 4.
+      streak_days: isDemoStudent ? 3 : Math.floor(rng() * 6),
+      last_active_date: isDemoStudent ? iso(-1) : rng() > 0.4 ? iso(-Math.floor(rng() * 5) - 1) : null,
       created_at: iso(-90 + i),
     });
   });
@@ -483,6 +491,57 @@ function buildStudentBadges(submissions: Submission[]): StudentBadge[] {
   return badges;
 }
 
+const ANNOUNCEMENTS: Announcement[] = [
+  {
+    id: "ann-1",
+    school_id: "sch-1",
+    class_id: null,
+    author_id: "usr-admin",
+    title: "انطلاق مسابقة البطاقة الأجمل 🏆",
+    body: "بدأت مسابقة هذا الأسبوع! صمّموا بطاقة تعريف بالمدرسة باستخدام HTML و CSS. آخر موعد للتسليم بعد ثلاثة أيام — بالتوفيق للجميع.",
+    created_at: iso(-2),
+  },
+  {
+    id: "ann-2",
+    school_id: "sch-1",
+    class_id: "cls-1",
+    author_id: "usr-teacher",
+    title: "مراجعة درس CSS يوم الأربعاء",
+    body: "لاحظت أن عدداً منكم واجه صعوبة في الفاصلة المنقوطة وخاصية background-color. سنراجع الدرس معاً في حصة الأربعاء — أنهوا التمرين قبلها لو سمحتم.",
+    created_at: iso(-1),
+  },
+  {
+    id: "ann-3",
+    school_id: "sch-1",
+    class_id: null,
+    author_id: "usr-admin",
+    title: "معرض مشاريع نهاية الفصل",
+    body: "سيعرض طلاب البرمجة مشاريعهم أمام أولياء الأمور في نهاية الفصل. أفضل ثلاثة مشاريع ستحصل على شهادات تقدير.",
+    created_at: iso(-6),
+  },
+];
+
+/**
+ * A teacher-created class quiz (as opposed to the global lesson quizzes): the
+ * CSS quiz, approved for class 6-A with a due date. This is what makes the
+ * student dashboard's "upcoming quizzes" show a real dated deadline in a demo.
+ */
+function buildClassQuizzes(): Quiz[] {
+  const source = QUIZZES.find((q) => q.id === "qz-4")!;
+  return [
+    {
+      id: "qz-cls-1",
+      lesson_id: source.lesson_id,
+      class_id: "cls-1",
+      title_ar: "اختبار الشعبة: مراجعة CSS",
+      title_en: "Class quiz: CSS review",
+      due_at: iso(3),
+      created_by: "usr-teacher",
+      questions: source.questions.map((q, i) => ({ ...q, id: `q-cls1-${i + 1}`, quiz_id: "qz-cls-1" })),
+    },
+  ];
+}
+
 const AI_LOGS: AiLog[] = [
   {
     id: "ai-1",
@@ -551,6 +610,9 @@ export function buildDemoData() {
     competitionEntries: buildCompetitionEntries(),
     studentBadges: buildStudentBadges(submissions),
     aiLogs: AI_LOGS,
+    announcements: ANNOUNCEMENTS,
+    /** Teacher-created quizzes. Grows at runtime when a teacher approves a generated quiz. */
+    classQuizzes: buildClassQuizzes(),
   };
 }
 

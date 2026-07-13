@@ -3,6 +3,7 @@
 import { BarChart3, Download, FileText, GraduationCap, Medal, TrendingUp, Users } from "lucide-react";
 import { useI18n } from "@/lib/i18n/client";
 import { Card, CardHeader, Chip, PageHeader, PlaceholderNote, ProgressBar, StatCard } from "@/components/ui";
+import { downloadCsv } from "@/lib/csv";
 import type { School } from "@/types";
 import type { ClassStats, SchoolStats } from "@/lib/data/analytics";
 
@@ -30,20 +31,40 @@ export function AdminDashboard({
 
   const medals = ["🥇", "🥈", "🥉"];
 
+  function exportReport() {
+    downloadCsv(`monthly-report-${new Date().toISOString().slice(0, 7)}.csv`, [
+      [pick(school.name_ar, school.name_en)],
+      [t("admin.totalStudents"), stats.totalStudents],
+      [t("admin.totalTeachers"), stats.totalTeachers],
+      [t("admin.activeClasses"), stats.activeClasses],
+      [`${t("admin.avgProgress")} %`, stats.avgProgress],
+      [`${t("admin.avgQuiz")} %`, stats.avgQuiz],
+      [t("admin.lessonsDone"), stats.lessonsCompleted],
+      [],
+      [t("admin.classPerformance")],
+      [t("common.class"), t("common.teacher"), t("common.students"), `${t("common.progress")} %`, `${t("admin.avgQuiz")} %`],
+      ...classes.map((c) => [c.name, c.teacherName, c.studentCount, c.avgProgress, c.avgQuiz]),
+      [],
+      [t("admin.topStudents")],
+      [t("lb.rank"), t("lb.student"), t("common.class"), t("lb.points"), t("lb.badges")],
+      ...top.map((s) => [s.rank, s.name, s.className, s.points, s.badges]),
+    ]);
+  }
+
   return (
     <div className="space-y-6">
       <PageHeader
         title={t("admin.title")}
         subtitle={`${pick(school.name_ar, school.name_en)} — ${t("admin.subtitle")}`}
         action={
-          <button className="btn-secondary" disabled title={t("admin.monthlyReportNote")}>
+          <button className="btn-secondary" onClick={exportReport}>
             <Download className="h-4 w-4" />
-            {t("admin.downloadReport")}
+            {t("admin.downloadReport")} (CSV)
           </button>
         }
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="stagger grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
           label={t("admin.totalStudents")}
           value={stats.totalStudents}

@@ -2,6 +2,7 @@ import { requireRole } from "@/lib/auth/session";
 import { TeacherDashboard } from "@/components/teacher/TeacherDashboard";
 import {
   listAiLogs,
+  listAnnouncements,
   listAssignmentsForClass,
   listClassStudents,
   listClassesForTeacher,
@@ -12,7 +13,9 @@ import { classStats, commonMistakes, studentProgress } from "@/lib/data/analytic
 import { getLessonById } from "@/lib/seed/lessons";
 import {
   addStudent,
+  approveGeneratedQuiz,
   assignLesson,
+  createAnnouncement,
   createClass,
   requestLessonSimplification,
   requestQuizGeneration,
@@ -62,6 +65,10 @@ export default async function TeacherPage({
       classes={classes}
       detail={detail}
       lessons={listLessons()}
+      announcements={listAnnouncements(session.school_id, {
+        classId: selected?.id ?? null,
+        limit: 4,
+      })}
       aiLogs={listAiLogs(session.school_id, 8).map((l) => ({
         id: l.id,
         feature: l.feature,
@@ -71,7 +78,16 @@ export default async function TeacherPage({
         userName: l.user?.first_name ?? "—",
         userRole: l.user?.role ?? "student",
       }))}
-      actions={{ createClass, addStudent, assignLesson, toggleClassAiHints, requestQuizGeneration, requestLessonSimplification }}
+      actions={{
+        createClass,
+        addStudent,
+        assignLesson,
+        toggleClassAiHints,
+        requestQuizGeneration,
+        requestLessonSimplification,
+        approveGeneratedQuiz,
+        createAnnouncement,
+      }}
     />
   );
 }

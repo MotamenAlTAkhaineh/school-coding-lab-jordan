@@ -31,6 +31,8 @@ export interface Profile {
   avatar_emoji: string;
   points: number;
   streak_days: number;
+  /** Last day (ISO) the student did graded work — drives the streak counter. */
+  last_active_date: string | null;
   created_at: string;
 }
 
@@ -240,7 +242,28 @@ export interface StudentBadge {
   earned_at: string;
 }
 
-export type AiFeature = "hint" | "quiz_generator" | "code_explanation" | "lesson_simplifier";
+export type AiFeature = "hint" | "quiz_generator" | "code_explanation" | "lesson_simplifier" | "chatbot";
+
+/** One turn of a chatbot conversation, as the UI and the model see it. */
+export interface ChatTurn {
+  role: "user" | "assistant";
+  content: string;
+}
+
+/**
+ * A notice from a teacher (to their class) or the school (class_id null).
+ * Single-language on purpose: it's user-generated content, written once in
+ * whichever language the author teaches in.
+ */
+export interface Announcement {
+  id: string;
+  school_id: string;
+  class_id: string | null;
+  author_id: string;
+  title: string;
+  body: string;
+  created_at: string;
+}
 
 /**
  * Every AI interaction is logged so a teacher can review exactly what their

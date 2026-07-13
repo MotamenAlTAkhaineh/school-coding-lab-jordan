@@ -4,8 +4,10 @@ import Link from "next/link";
 import { ArrowLeft, ArrowRight, Flame, Medal, Play, Star, Trophy, ClipboardCheck, Lock } from "lucide-react";
 import { useI18n } from "@/lib/i18n/client";
 import { Card, CardHeader, Chip, EmptyState, ProgressBar, StatCard } from "@/components/ui";
+import { AnnouncementsCard } from "@/components/announcements/AnnouncementsCard";
 import { cn, formatDate, timeUntil } from "@/lib/utils";
 import type { Badge, Competition, Lesson, Quiz, SessionUser } from "@/types";
+import type { AnnouncementRow } from "@/lib/data/queries";
 
 type Status = "passed" | "in_progress" | "not_started";
 
@@ -28,6 +30,7 @@ interface Props {
   allBadges: Badge[];
   earnedBadges: string[];
   nextLesson: Lesson | null;
+  announcements: AnnouncementRow[];
 }
 
 export function StudentDashboard({
@@ -41,6 +44,7 @@ export function StudentDashboard({
   allBadges,
   earnedBadges,
   nextLesson,
+  announcements,
 }: Props) {
   const { t, lang, pick, dir } = useI18n();
   const Arrow = dir === "rtl" ? ArrowLeft : ArrowRight;
@@ -71,7 +75,7 @@ export function StudentDashboard({
         )}
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="stagger grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
           label={t("student.progress")}
           value={`${progress.percent}%`}
@@ -91,15 +95,15 @@ export function StudentDashboard({
           icon={<Medal className="h-5 w-5" />}
           tone="emerald"
         />
-        {/* Streaks are a placeholder in the MVP — we show the card so students
-            see the mechanic exists, and label it honestly rather than faking it. */}
         <StatCard
           label={t("student.streak")}
           value={progress.streak}
-          icon={<Flame className="h-5 w-5" />}
+          icon={<Flame className={cn("h-5 w-5", progress.streak > 0 && "animate-flame text-orange-500")} />}
           tone="violet"
         />
       </div>
+
+      {announcements.length > 0 && <AnnouncementsCard items={announcements} />}
 
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
@@ -173,6 +177,12 @@ export function StudentDashboard({
                       </p>
                       <p className="text-xs text-slate-400">
                         {quiz.questions.length} {t("quiz.question")}
+                        {quiz.due_at && (
+                          <span className="text-amber-600">
+                            {" "}
+                            · {t("student.due")}: {formatDate(quiz.due_at, lang)}
+                          </span>
+                        )}
                       </p>
                     </div>
                     <span className="chip bg-brand-50 text-brand-700">{t("student.takeQuiz")}</span>
