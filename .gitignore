@@ -9,6 +9,10 @@ build/
 
 npm-debug.log*
 yarn-error.log*
+# Dev-server logs from `npm run dev > .next-dev-<port>.log`
+.next-dev-*.log
+.next-prod-*.log
+.next-dev-*.err.log
 
 .DS_Store
 *.pem

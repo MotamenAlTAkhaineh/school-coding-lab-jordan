@@ -13,6 +13,7 @@ import {
   Play,
   RotateCcw,
   Sparkles,
+  Stethoscope,
   X,
 } from "lucide-react";
 import { useI18n } from "@/lib/i18n/client";
@@ -20,8 +21,9 @@ import { CodeEditor } from "./CodeEditor";
 import { Preview } from "./Preview";
 import { Confetti } from "@/components/ui/motion";
 import { evaluateExercise } from "@/lib/exercise/checker";
+import { getBadge } from "@/lib/seed/badges";
 import { cn } from "@/lib/utils";
-import type { Exercise, ExerciseCheck } from "@/types";
+import type { Exercise, ExerciseCheck, ExerciseLanguage } from "@/types";
 import type { CheckAnswerResult } from "@/lib/data/actions";
 import type { HintResult } from "@/lib/data/actions";
 
@@ -34,7 +36,22 @@ interface Props {
   aiHintsEnabled: boolean;
   nextSlug: string | null;
   checkAnswer: (lessonSlug: string, code: string) => Promise<CheckAnswerResult>;
-  requestHint: (lessonSlug: string, hintIndex: number, lang: "ar" | "en") => Promise<HintResult>;
+  requestHint: (
+    lessonSlug: string,
+    hintIndex: number,
+    lang: "ar" | "en",
+    studentCode?: string,
+  ) => Promise<HintResult>;
+  /**
+   * "طبيب الأخطاء". Optional so the exercise screen still renders in contexts
+   * that don't wire it up (and so it can be removed without a prop-drilling
+   * cascade if a school asks for it to be off).
+   */
+  diagnose?: (
+    code: string,
+    language: ExerciseLanguage,
+    lang: "ar" | "en",
+  ) => Promise<{ text: string; disabled: boolean }>;
 }
 
 type Feedback =
@@ -59,6 +76,7 @@ export function ExerciseWorkspace({
   nextSlug,
   checkAnswer,
   requestHint,
+  diagnose,
 }: Props) {
   const { t, lang, pick, dir } = useI18n();
   const router = useRouter();
@@ -73,6 +91,9 @@ export function ExerciseWorkspace({
   const [hint, setHint] = useState<string | null>(null);
   const [hintLoading, setHintLoading] = useState(false);
   const [celebrate, setCelebrate] = useState(false);
+
+  const [diagnosis, setDiagnosis] = useState<string | null>(null);
+  const [diagnosing, setDiagnosing] = useState(false);
 
   // Live checklist — updates as they type, so they can see themselves getting closer.
   const live = evaluateExercise(code, exercise.checks);
@@ -107,10 +128,22 @@ export function ExerciseWorkspace({
 
   async function askHint() {
     setHintLoading(true);
-    const result = await requestHint(lessonSlug, hintIndex, lang);
+    // The student's current code goes with the request so a live model can hint
+    // at the mistake actually on screen rather than at the exercise in the
+    // abstract. The hint *level* is still the lesson author's, not the model's.
+    const result = await requestHint(lessonSlug, hintIndex, lang, code);
     setHint(result.text);
     if (!result.disabled && !result.exhausted) setHintIndex((i) => i + 1);
     setHintLoading(false);
+  }
+
+  async function askDoctor() {
+    if (!diagnose) return;
+    setDiagnosing(true);
+    setDiagnosis(null);
+    const result = await diagnose(code, exercise.language, lang);
+    setDiagnosis(result.text);
+    setDiagnosing(false);
   }
 
   function reset() {
@@ -150,6 +183,18 @@ export function ExerciseWorkspace({
             <Sparkles className="h-4 w-4" />
             <span className="hidden sm:inline">{hintLoading ? t("ai.thinking") : t("ex.aiHint")}</span>
           </button>
+
+          {diagnose && (
+            <button
+              onClick={askDoctor}
+              disabled={diagnosing || !aiHintsEnabled || !code.trim()}
+              className="btn-ai"
+              title={aiHintsEnabled ? t("ex.doctor") : t("ex.hintsDisabled")}
+            >
+              <Stethoscope className="h-4 w-4" />
+              <span className="hidden sm:inline">{diagnosing ? t("ai.thinking") : t("ex.doctor")}</span>
+            </button>
+          )}
 
           <button onClick={run} className="btn-secondary">
             <Play className="h-4 w-4" />
@@ -203,6 +248,19 @@ export function ExerciseWorkspace({
               </p>
               <p className="text-sm leading-relaxed text-slate-700">{hint}</p>
               <p className="mt-2 text-[11px] text-violet-500">{t("ai.panel.logged")}</p>
+            </div>
+          )}
+
+          {diagnosis && (
+            <div className="mt-4 rounded-xl border border-sky-200 bg-sky-50 p-4">
+              <p className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-sky-700">
+                <Stethoscope className="h-3.5 w-3.5" />
+                {t("ex.doctorTitle")}
+              </p>
+              {/* The diagnosis is authored as short numbered steps, so preserve
+                  the line breaks rather than reflowing it into a paragraph. */}
+              <p className="whitespace-pre-wrap text-sm leading-relaxed text-slate-700">{diagnosis}</p>
+              <p className="mt-2 text-[11px] text-sky-600">{t("ex.doctorNote")}</p>
             </div>
           )}
 
@@ -278,11 +336,7 @@ function FeedbackPanel({
               {t("ex.result.passBody", { points: feedback.points })}
             </p>
 
-            {feedback.badge && (
-              <p className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800">
-                🏅 {t(`badge.${feedback.badge}.name`)}
-              </p>
-            )}
+            {feedback.badge && <BadgeChip code={feedback.badge} />}
 
             {nextSlug && (
               <Link href={`/lessons/${nextSlug}`} className="btn-primary mt-3 bg-emerald-600 hover:bg-emerald-700">
@@ -332,5 +386,27 @@ function FeedbackPanel({
         </button>
       </div>
     </div>
+  );
+}
+
+/**
+ * Badge names come from the seed, not the dictionary.
+ *
+ * They used to live in both, which meant every badge added to `badges.ts`
+ * silently rendered as the literal string `badge.python_starter.name` until
+ * somebody remembered the second file. The seed already carries `name_ar` and
+ * `name_en`, so it is the only source of truth — and a new badge can no longer
+ * be half-added.
+ */
+function BadgeChip({ code }: { code: string }) {
+  const { pick } = useI18n();
+  const badge = getBadge(code);
+  if (!badge) return null;
+
+  return (
+    <p className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800">
+      <span aria-hidden>{badge.icon}</span>
+      {pick(badge.name_ar, badge.name_en)}
+    </p>
   );
 }

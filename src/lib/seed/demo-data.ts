@@ -2,20 +2,34 @@ import type {
   AiLog,
   Announcement,
   Assignment,
+  Certificate,
+  Challenge,
+  ChallengeAttempt,
   ClassStudent,
+  CustomLesson,
   Competition,
   CompetitionEntry,
+  DailyGoal,
+  Feedback,
   Klass,
+  LessonUnlock,
+  Notification,
   Profile,
+  Project,
+  ProjectComment,
+  ProjectReaction,
   Quiz,
   QuizAttempt,
+  ReviewItem,
   School,
+  Snippet,
   StudentBadge,
   Submission,
 } from "@/types";
 // Explicit .ts extension: scripts/generate-seed.mjs loads this module directly
 // through Node's ESM loader, which (unlike the bundler) will not guess it.
 import { LESSONS, QUIZZES } from "./lessons.ts";
+import type { GeneratedLesson, StudioBrief } from "../ai/studio";
 
 /** Fixed reference point so seeded history is stable within a server process. */
 const NOW = Date.now();
@@ -147,6 +161,7 @@ const CLASSES: Klass[] = [
     name: "السادس - أ",
     grade_level: 6,
     ai_hints_enabled: true,
+    lesson_gating_enabled: false,
     created_at: iso(-80),
   },
   {
@@ -156,6 +171,7 @@ const CLASSES: Klass[] = [
     name: "السابع - ب",
     grade_level: 7,
     ai_hints_enabled: true,
+    lesson_gating_enabled: false,
     created_at: iso(-78),
   },
   {
@@ -166,6 +182,7 @@ const CLASSES: Klass[] = [
     grade_level: 8,
     // Deliberately off, so the demo can show the per-class AI kill switch working.
     ai_hints_enabled: false,
+    lesson_gating_enabled: false,
     created_at: iso(-75),
   },
 ];
@@ -595,6 +612,249 @@ const AI_LOGS: AiLog[] = [
   },
 ];
 
+// ── v0.3 seed: gallery, review queue, goals, notifications ─────────────────
+
+/**
+ * A handful of published student projects, so the gallery is never an empty
+ * state during a demo. Deliberately imperfect code — this is what grade-6 work
+ * actually looks like, and a teacher recognises it instantly.
+ */
+const PROJECTS: Project[] = [
+  {
+    id: "prj-1",
+    school_id: "sch-1",
+    class_id: "cls-1",
+    student_id: "usr-s3",
+    title: "بطاقة عن كوكب المريخ",
+    description: "صفحة صغيرة عن المريخ مع ألوان الفضاء.",
+    language: "html",
+    code: `<style>
+  body { background: #0b1026; color: #ffd8a8; text-align: center; font-family: sans-serif; }
+  h1 { color: #ff7043; }
+  .card { background: #16204a; padding: 20px; border-radius: 16px; max-width: 320px; margin: 30px auto; }
+</style>
+<div class="card">
+  <h1>المريخ 🔴</h1>
+  <p>الكوكب الرابع من الشمس، ولونه أحمر بسبب أكسيد الحديد في تربته.</p>
+  <p>يوم على المريخ = 24 ساعة و37 دقيقة.</p>
+</div>`,
+    published: true,
+    // The teacher's pick — so the gallery's featured slot has something in it
+    // the first time anyone opens the page.
+    featured: true,
+    remixed_from: null,
+    created_at: iso(-6),
+    updated_at: iso(-6),
+  },
+  {
+    id: "prj-2",
+    school_id: "sch-1",
+    class_id: "cls-1",
+    student_id: "usr-s7",
+    title: "آلة حاسبة للأعمار",
+    description: "تحسب كم يوماً عشت.",
+    language: "javascript",
+    code: `let age = 12;
+let days = age * 365;
+console.log("عشت تقريباً " + days + " يوماً!");
+console.log("وهذا يعني " + (days * 24) + " ساعة.");`,
+    published: true,
+    featured: false,
+    remixed_from: null,
+    created_at: iso(-4),
+    updated_at: iso(-4),
+  },
+  {
+    id: "prj-3",
+    school_id: "sch-1",
+    class_id: "cls-2",
+    student_id: "usr-s11",
+    title: "جدول الضرب بالبايثون",
+    description: "يطبع جدول الضرب لأي رقم.",
+    language: "python",
+    code: `number = 7
+for i in range(1, 11):
+    print(number, "x", i, "=", number * i)`,
+    published: true,
+    featured: false,
+    remixed_from: null,
+    created_at: iso(-2),
+    updated_at: iso(-2),
+  },
+];
+
+
+/**
+ * A few reactions so the gallery reads as a place people visit, not a wall
+ * nobody has looked at.
+ */
+const PROJECT_REACTIONS: ProjectReaction[] = [
+  { project_id: "prj-1", student_id: "usr-student", kind: "beautiful", created_at: iso(-5) },
+  { project_id: "prj-1", student_id: "usr-s5", kind: "love", created_at: iso(-5) },
+  { project_id: "prj-1", student_id: "usr-s8", kind: "clever", created_at: iso(-4) },
+  { project_id: "prj-2", student_id: "usr-student", kind: "clever", created_at: iso(-3) },
+  { project_id: "prj-2", student_id: "usr-s2", kind: "funny", created_at: iso(-3) },
+  { project_id: "prj-3", student_id: "usr-s12", kind: "clever", created_at: iso(-1) },
+];
+
+const FEEDBACK: Feedback[] = [
+  {
+    id: "fb-1",
+    submission_id: "sub-usr-student-lsn-3",
+    student_id: "usr-student",
+    teacher_id: "usr-teacher",
+    body: "ممتاز يا ليان! العنوان واضح والفقرة مرتّبة. جرّبي في المرة القادمة أن تضيفي قائمة <ul> بهواياتك.",
+    score_override: null,
+    created_at: iso(-5),
+  },
+];
+
+const NOTIFICATIONS: Notification[] = [
+  {
+    id: "ntf-1",
+    user_id: "usr-student",
+    kind: "feedback",
+    title_ar: "ملاحظة من معلمك",
+    title_en: "A note from your teacher",
+    body_ar: "الأستاذ رامي علّق على حلّك في درس HTML.",
+    body_en: "Mr. Rami commented on your HTML exercise.",
+    href: "/student",
+    read: false,
+    created_at: iso(-5),
+  },
+  {
+    id: "ntf-2",
+    user_id: "usr-student",
+    kind: "badge",
+    title_ar: "شارة جديدة! 🏗️",
+    title_en: "New badge! 🏗️",
+    body_ar: "حصلت على شارة HTML Starter.",
+    body_en: "You earned the HTML Starter badge.",
+    href: "/student",
+    read: true,
+    created_at: iso(-7),
+  },
+];
+
+/**
+ * A small review backlog for the demo student, so "المراجعة الذكية" opens with
+ * something in it rather than an empty congratulations screen.
+ */
+function buildReviewItems(): ReviewItem[] {
+  const lesson3 = QUIZZES.find((q) => q.id === "qz-3");
+  const lesson5 = QUIZZES.find((q) => q.id === "qz-5");
+  const items: ReviewItem[] = [];
+  if (lesson3?.questions[1]) {
+    items.push({
+      id: "rev-1",
+      student_id: "usr-student",
+      quiz_id: lesson3.id,
+      question_id: lesson3.questions[1].id,
+      interval_days: 1,
+      due_at: iso(-1),
+      times_correct: 0,
+      times_wrong: 1,
+    });
+  }
+  if (lesson5?.questions[0]) {
+    items.push({
+      id: "rev-2",
+      student_id: "usr-student",
+      quiz_id: lesson5.id,
+      question_id: lesson5.questions[0].id,
+      interval_days: 2,
+      due_at: iso(0),
+      times_correct: 1,
+      times_wrong: 1,
+    });
+  }
+  return items;
+}
+
+const SNIPPETS: Snippet[] = [
+  {
+    id: "snp-1",
+    student_id: "usr-student",
+    title: "تجربة ألوان",
+    language: "html",
+    code: `<style>body { background: linear-gradient(#f6d365, #fda085); }</style>
+<h1>أجرّب التدرّج اللوني</h1>`,
+    updated_at: iso(-2),
+  },
+];
+
+/**
+ * A little challenge history for the demo student, so the skill map opens with
+ * a real shape rather than ten empty bars — and so at least one skill reads as
+ * genuinely weak, because a mastery map where everything is green teaches a
+ * teacher nothing.
+ */
+function buildChallengeAttempts(): ChallengeAttempt[] {
+  return [
+    {
+      id: "cha-1",
+      challenge_id: "chl-1",
+      student_id: "usr-student",
+      correct: true,
+      accuracy: 100,
+      seconds: 74,
+      xp_awarded: 15,
+      attempted_at: iso(-4),
+    },
+    {
+      id: "cha-2",
+      challenge_id: "chl-2",
+      student_id: "usr-student",
+      correct: true,
+      accuracy: 100,
+      seconds: 31,
+      xp_awarded: 10,
+      attempted_at: iso(-4),
+    },
+    // Loops are where this student is actually struggling — the map should say so.
+    {
+      id: "cha-3",
+      challenge_id: "chl-6",
+      student_id: "usr-student",
+      correct: false,
+      accuracy: 0,
+      seconds: 22,
+      xp_awarded: 0,
+      attempted_at: iso(-2),
+    },
+    {
+      id: "cha-4",
+      challenge_id: "chl-4",
+      student_id: "usr-student",
+      correct: false,
+      accuracy: 0,
+      seconds: 40,
+      xp_awarded: 0,
+      attempted_at: iso(-2),
+    },
+    {
+      id: "cha-5",
+      challenge_id: "chl-3",
+      student_id: "usr-s3",
+      correct: true,
+      accuracy: 100,
+      seconds: 55,
+      xp_awarded: 10,
+      attempted_at: iso(-3),
+    },
+    {
+      id: "cha-6",
+      challenge_id: "chl-5",
+      student_id: "usr-s7",
+      correct: true,
+      accuracy: 100,
+      seconds: 48,
+      xp_awarded: 15,
+      attempted_at: iso(-1),
+    },
+  ];
+}
+
 /** One immutable snapshot of the demo school, built once per server process. */
 export function buildDemoData() {
   const submissions = buildSubmissions();
@@ -613,6 +873,37 @@ export function buildDemoData() {
     announcements: ANNOUNCEMENTS,
     /** Teacher-created quizzes. Grows at runtime when a teacher approves a generated quiz. */
     classQuizzes: buildClassQuizzes(),
+    // v0.3
+    projects: PROJECTS,
+    lessonUnlocks: [] as LessonUnlock[],
+    certificates: [] as Certificate[],
+    notifications: NOTIFICATIONS,
+    feedback: FEEDBACK,
+    dailyGoals: [] as DailyGoal[],
+    reviewItems: buildReviewItems(),
+    snippets: SNIPPETS,
+    // v0.4 — teacher-generated challenges land here; the seeded bank lives in
+    // src/lib/seed/challenges.ts alongside the curriculum it belongs to.
+    classChallenges: [] as Challenge[],
+    challengeAttempts: buildChallengeAttempts(),
+    // v0.5
+    customLessons: [] as CustomLesson[],
+    /**
+     * Generated lessons a teacher hasn't published yet, keyed by teacher id.
+     * Held server-side so the answer key and sample solution never sit in a
+     * client bundle waiting for a publish click.
+     */
+    lessonDrafts: new Map<string, { draft: GeneratedLesson; brief: StudioBrief }>(),
+    projectReactions: PROJECT_REACTIONS,
+    projectComments: [] as ProjectComment[],
+    /**
+     * Snippet id → the project it was remixed from.
+     *
+     * Recorded server-side at remix time rather than carried on the client,
+     * because attribution the student could assert is attribution anyone could
+     * fake — and the point of it is to credit the original author.
+     */
+    remixOrigins: new Map<string, string>(),
   };
 }
 

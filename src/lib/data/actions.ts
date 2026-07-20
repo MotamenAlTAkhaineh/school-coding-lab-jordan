@@ -8,8 +8,9 @@ import { evaluateExercise } from "@/lib/exercise/checker";
 import { LESSON_BADGE_MAP } from "@/lib/seed/badges";
 import { getHint, explainCode, generateQuiz, simplifyLesson, type GeneratedQuestion } from "@/lib/ai/provider";
 import { chatReply } from "@/lib/ai/chatbot";
+import { logAi } from "./ai-log";
 import { QUIZZES } from "@/lib/seed/lessons";
-import type { AiFeature, ChatTurn, Lang, Profile } from "@/types";
+import type { ChatTurn, Lang, Profile } from "@/types";
 
 /**
  * Streak bookkeeping: called from every graded action. One qualifying activity
@@ -99,6 +100,15 @@ export async function checkAnswer(lessonSlug: string, code: string): Promise<Che
   // Any real attempt — pass or fail — keeps the streak alive. Effort counts.
   touchStreak(store.profiles.find((p) => p.id === session.id));
 
+  // A pass counts toward today's self-set goal. Only a first pass: re-running a
+  // solved exercise shouldn't tick the box a second time.
+  if (result.allPassed && !alreadyPassed) {
+    const goal = store.dailyGoals.find(
+      (g) => g.student_id === session.id && g.date === new Date().toISOString().slice(0, 10),
+    );
+    if (goal) goal.completed_exercises += 1;
+  }
+
   if (pointsAwarded > 0) {
     const profile = store.profiles.find((p) => p.id === session.id);
     if (profile) profile.points += pointsAwarded;
@@ -172,6 +182,37 @@ export async function submitQuiz(quizId: string, answers: Record<string, number>
     max_score: maxScore,
     submitted_at: new Date().toISOString(),
   });
+
+  // Every question they got wrong joins the spaced-repetition queue, due
+  // tomorrow. This is the whole mechanism behind "المراجعة الذكية": a quiz
+  // result that is only ever a number is a result nobody learns from, so a
+  // wrong answer becomes a card that comes back rather than a mark that
+  // doesn't.
+  for (const question of quiz.questions) {
+    if (correctIds.includes(question.id)) continue;
+
+    const already = store.reviewItems.find(
+      (r) => r.student_id === session.id && r.question_id === question.id,
+    );
+    if (already) {
+      // Wrong again on a card already in the deck: reset it to tomorrow.
+      already.times_wrong += 1;
+      already.interval_days = 1;
+      already.due_at = new Date(Date.now() + 86_400_000).toISOString();
+      continue;
+    }
+
+    store.reviewItems.push({
+      id: nextId("rev"),
+      student_id: session.id,
+      quiz_id: quiz.id,
+      question_id: question.id,
+      interval_days: 1,
+      due_at: new Date(Date.now() + 86_400_000).toISOString(),
+      times_correct: 0,
+      times_wrong: 1,
+    });
+  }
 
   // Quiz points count toward the leaderboard on the first attempt only — retakes
   // are for learning, not for points.
@@ -351,6 +392,9 @@ export async function createClass(formData: FormData): Promise<void> {
     name: String(formData.get("name") ?? "شعبة جديدة"),
     grade_level: Number(formData.get("grade_level") ?? 6),
     ai_hints_enabled: true,
+    // Off by default: the whole library stays open until a teacher deliberately
+    // chooses to pace the class lesson by lesson.
+    lesson_gating_enabled: false,
     created_at: new Date().toISOString(),
   });
 
@@ -437,26 +481,6 @@ export async function toggleClassAiHints(classId: string, enabled: boolean): Pro
 
 // ── AI ─────────────────────────────────────────────────────────────────────
 
-function logAi(args: {
-  schoolId: string;
-  userId: string;
-  classId: string | null;
-  feature: AiFeature;
-  prompt: string;
-  response: string;
-}): void {
-  getStore().aiLogs.push({
-    id: nextId("ai"),
-    school_id: args.schoolId,
-    user_id: args.userId,
-    class_id: args.classId,
-    feature: args.feature,
-    prompt: args.prompt,
-    response: args.response,
-    created_at: new Date().toISOString(),
-  });
-}
-
 export interface HintResult {
   text: string;
   disabled: boolean;
@@ -468,7 +492,14 @@ export interface HintResult {
  *   1. If the student's teacher has disabled hints for their class, we refuse.
  *   2. The response is logged, always, with the student's id attached.
  */
-export async function requestHint(lessonSlug: string, hintIndex: number, lang: Lang): Promise<HintResult> {
+export async function requestHint(
+  lessonSlug: string,
+  hintIndex: number,
+  lang: Lang,
+  /** The student's current editor contents, so a live model can hint at the
+   *  actual mistake rather than at the exercise in the abstract. */
+  studentCode?: string,
+): Promise<HintResult> {
   const session = await requireSession();
 
   const klass = findStudentClass(session.id);
@@ -489,7 +520,7 @@ export async function requestHint(lessonSlug: string, hintIndex: number, lang: L
   const hints = lang === "ar" ? lesson.exercise?.hints_ar : lesson.exercise?.hints_en;
   const exhausted = hintIndex >= (hints?.length ?? 0);
 
-  const result = getHint(lesson, hintIndex, lang);
+  const result = await getHint(lesson, hintIndex, lang, studentCode);
 
   logAi({
     schoolId: session.school_id,
@@ -508,7 +539,7 @@ export async function requestHint(lessonSlug: string, hintIndex: number, lang: L
 export async function requestCodeExplanation(code: string, lang: Lang): Promise<string> {
   const session = await requireSession();
   const klass = findStudentClass(session.id);
-  const result = explainCode(code, lang);
+  const result = await explainCode(code, lang);
 
   logAi({
     schoolId: session.school_id,
@@ -527,8 +558,8 @@ export async function requestQuizGeneration(
   lang: Lang,
 ): Promise<{ questions: GeneratedQuestion[]; note: string }> {
   const session = await requireRole("teacher", "admin");
-  const { questions, response } = generateQuiz(lessonId, lang);
   const lesson = getLessonById(lessonId);
+  const { questions, response } = await generateQuiz(lessonId, lang, lesson);
 
   logAi({
     schoolId: session.school_id,
@@ -610,7 +641,7 @@ export async function createAnnouncement(formData: FormData): Promise<void> {
 
 export interface ChatResponse {
   text: string;
-  engine: "openai" | "demo";
+  engine: "claude" | "openai" | "demo";
   disabled: boolean;
 }
 
@@ -661,7 +692,7 @@ export async function requestLessonSimplification(lessonId: string, lang: Lang):
   const lesson = getLessonById(lessonId);
   if (!lesson) return "";
 
-  const result = simplifyLesson(lesson, lang);
+  const result = await simplifyLesson(lesson, lang);
 
   logAi({
     schoolId: session.school_id,

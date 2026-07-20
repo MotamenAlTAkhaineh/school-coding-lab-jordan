@@ -41,7 +41,7 @@ const ROLE_GRADIENT: Record<Role, string> = {
 };
 
 interface Message extends ChatTurn {
-  engine?: "openai" | "demo";
+  engine?: "claude" | "openai" | "demo";
 }
 
 export function ChatWidget({ role, sendMessage }: Props) {
@@ -207,7 +207,7 @@ function Bubble({
   children,
 }: {
   role: "user" | "assistant";
-  engine?: "openai" | "demo";
+  engine?: "claude" | "openai" | "demo";
   children: React.ReactNode;
 }) {
   const { t } = useI18n();

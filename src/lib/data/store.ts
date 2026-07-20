@@ -14,10 +14,46 @@ import { buildDemoData, type DemoData } from "@/lib/seed/demo-data";
  */
 const globalForStore = globalThis as unknown as { __sclStore?: DemoData };
 
+/**
+ * Module-scoped, so it resets on every hot reload — which is exactly the moment
+ * the store's expected shape can have changed, and the only moment the check
+ * below is worth paying for. In production this runs once per process.
+ */
+let healed = false;
+
 export function getStore(): DemoData {
   if (!globalForStore.__sclStore) {
     globalForStore.__sclStore = buildDemoData();
+    healed = true;
+    return globalForStore.__sclStore;
   }
+
+  if (!healed) {
+    healed = true;
+
+    // Heal a store that predates a newly added collection.
+    //
+    // The store deliberately survives hot reload — nobody wants their demo
+    // state wiped on every file save — but that means a dev server running
+    // across a change that *adds* a collection holds an object missing it, and
+    // the first `for (const x of store.newThing)` throws "not iterable" on a
+    // page that is otherwise perfectly correct. That is a confusing hour to
+    // lose, and it costs one object comparison per reload to prevent.
+    //
+    // Backfilling only ever fills gaps: an existing key, including one a demo
+    // has already mutated, is never touched.
+    //
+    // One seed build, once per reload — cheap enough not to be worth optimising
+    // further, and the alternative (a hand-maintained key list) is a thing to
+    // forget to update, which is the bug this exists to prevent.
+    const store = globalForStore.__sclStore as Record<string, unknown>;
+    const fresh = buildDemoData() as unknown as Record<string, unknown>;
+
+    for (const key of Object.keys(fresh)) {
+      if (!(key in store)) store[key] = fresh[key];
+    }
+  }
+
   return globalForStore.__sclStore;
 }
 

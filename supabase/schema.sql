@@ -29,11 +29,15 @@ create extension if not exists "pgcrypto";
 create type user_role        as enum ('admin', 'teacher', 'student');
 create type lesson_difficulty as enum ('beginner', 'intermediate');
 create type step_type        as enum ('content', 'example', 'exercise', 'quiz');
-create type code_language    as enum ('html', 'css', 'javascript');
+create type code_language    as enum ('html', 'css', 'javascript', 'python');
 create type submission_status as enum ('not_started', 'in_progress', 'passed');
 create type question_type    as enum ('multiple_choice', 'true_false', 'code_understanding');
 create type competition_status as enum ('upcoming', 'active', 'ended');
-create type ai_feature       as enum ('hint', 'quiz_generator', 'code_explanation', 'lesson_simplifier', 'chatbot');
+create type ai_feature       as enum ('hint', 'quiz_generator', 'code_explanation', 'lesson_simplifier',
+                                        'chatbot', 'code_review', 'error_doctor', 'lesson_plan',
+                                        'exercise_generator', 'challenge_generator', 'class_insights',
+                                        'student_diagnosis', 'parent_message',
+                                        'lesson_generator', 'competition_generator');
 create type school_plan      as enum ('pilot', 'standard', 'premium');
 
 
@@ -705,3 +709,478 @@ $$;
 create trigger submissions_touch
   before update on submissions
   for each row execute function touch_updated_at();
+
+
+-- ============================================================================
+-- v0.3 — gallery, pacing, certificates, review queue, notifications
+--
+-- Same two rules as everything above: multi-tenancy is by school_id and it is
+-- enforced by RLS rather than by the app, and there is still nowhere in this
+-- schema to record anything about a child beyond a first name and the ID their
+-- school already gave them.
+-- ============================================================================
+
+alter table classes
+  add column if not exists lesson_gating_enabled boolean not null default false;
+
+-- ── projects ────────────────────────────────────────────────────────────────
+-- Work a student made themselves and chose to show. `published = false` is a
+-- real state: a half-finished idea deserves saving without being exposed.
+create table projects (
+  id          uuid primary key default gen_random_uuid(),
+  school_id   uuid not null references schools(id) on delete cascade,
+  class_id    uuid references classes(id) on delete set null,
+  student_id  uuid not null references profiles(id) on delete cascade,
+  title       text not null check (length(title) between 1 and 80),
+  description text not null default '' check (length(description) <= 240),
+  language    code_language not null default 'html',
+  code        text not null,
+  published   boolean not null default false,
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now()
+);
+
+create index projects_class_idx on projects (class_id, published, updated_at desc);
+create index projects_student_idx on projects (student_id, updated_at desc);
+
+-- ── project_likes (SUPERSEDED in v0.5 by project_reactions) ─────────────────
+-- Kept so an existing pilot database still applies cleanly. New installs get
+-- both; nothing reads this one.
+-- The only peer-to-peer signal in the product, and deliberately the only one:
+-- a free-text comment box in a class of thirteen-year-olds is a moderation
+-- surface somebody would have to staff. A like cannot be unkind. The composite
+-- primary key is what caps it at one per student per project.
+create table project_likes (
+  project_id uuid not null references projects(id) on delete cascade,
+  student_id uuid not null references profiles(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (project_id, student_id)
+);
+
+-- ── lesson_unlocks ──────────────────────────────────────────────────────────
+-- Presence of a row means "open". Absence only locks the lesson when the class
+-- has lesson_gating_enabled — so a teacher who never touches pacing never has
+-- a student blocked by it.
+create table lesson_unlocks (
+  class_id    uuid not null references classes(id) on delete cascade,
+  lesson_id   uuid not null references lessons(id) on delete cascade,
+  unlocked_at timestamptz not null default now(),
+  unlocked_by uuid not null references profiles(id) on delete cascade,
+  primary key (class_id, lesson_id)
+);
+
+-- ── certificates ────────────────────────────────────────────────────────────
+-- student_name and school_name are copied in at issue time on purpose: a
+-- certificate printed and stuck on a parent's fridge must never silently
+-- disagree with the row behind it.
+create table certificates (
+  id            uuid primary key default gen_random_uuid(),
+  student_id    uuid not null references profiles(id) on delete cascade,
+  track         text not null,
+  student_name  text not null,
+  school_name   text not null,
+  score_percent int not null check (score_percent between 0 and 100),
+  serial        text not null unique,
+  issued_at     timestamptz not null default now(),
+  unique (student_id, track)
+);
+
+-- ── notifications ───────────────────────────────────────────────────────────
+-- Bilingual at write time rather than read time: the author's language and the
+-- reader's are not the same thing.
+create table notifications (
+  id         uuid primary key default gen_random_uuid(),
+  user_id    uuid not null references profiles(id) on delete cascade,
+  kind       text not null,
+  title_ar   text not null,
+  title_en   text not null,
+  body_ar    text not null,
+  body_en    text not null,
+  href       text,
+  read       boolean not null default false,
+  created_at timestamptz not null default now()
+);
+
+create index notifications_user_idx on notifications (user_id, read, created_at desc);
+
+-- ── feedback ────────────────────────────────────────────────────────────────
+-- score_override exists because auto-grading here is text assertion: a student
+-- can satisfy every check without understanding, and can also write something
+-- better than the checks anticipated. The teacher outranks the grader in both
+-- directions.
+create table feedback (
+  id             uuid primary key default gen_random_uuid(),
+  submission_id  uuid not null references submissions(id) on delete cascade,
+  student_id     uuid not null references profiles(id) on delete cascade,
+  teacher_id     uuid not null references profiles(id) on delete cascade,
+  body           text not null check (length(body) between 1 and 600),
+  score_override int check (score_override between 0 and 100),
+  created_at     timestamptz not null default now()
+);
+
+create index feedback_student_idx on feedback (student_id, created_at desc);
+
+-- ── daily_goals ─────────────────────────────────────────────────────────────
+-- Self-set only. There is deliberately no teacher_id here: an imposed quota is
+-- a different (and worse) feature for this age group.
+create table daily_goals (
+  student_id          uuid not null references profiles(id) on delete cascade,
+  date                date not null,
+  target_minutes      int not null check (target_minutes between 5 and 120),
+  target_exercises    int not null check (target_exercises between 1 and 10),
+  completed_exercises int not null default 0,
+  created_at          timestamptz not null default now(),
+  primary key (student_id, date)
+);
+
+-- ── review_items ────────────────────────────────────────────────────────────
+-- Spaced repetition over questions the student got wrong. No score column, by
+-- design: the moment this feels like assessment, students stop opening it.
+create table review_items (
+  id            uuid primary key default gen_random_uuid(),
+  student_id    uuid not null references profiles(id) on delete cascade,
+  quiz_id       uuid not null references quizzes(id) on delete cascade,
+  question_id   uuid not null references quiz_questions(id) on delete cascade,
+  interval_days int not null default 1,
+  due_at        timestamptz not null default now(),
+  times_correct int not null default 0,
+  times_wrong   int not null default 0,
+  unique (student_id, question_id)
+);
+
+create index review_items_due_idx on review_items (student_id, due_at);
+
+-- ── snippets ────────────────────────────────────────────────────────────────
+-- Saved scratch files from the free playground.
+create table snippets (
+  id         uuid primary key default gen_random_uuid(),
+  student_id uuid not null references profiles(id) on delete cascade,
+  title      text not null check (length(title) between 1 and 80),
+  language   code_language not null default 'html',
+  code       text not null,
+  updated_at timestamptz not null default now()
+);
+
+create index snippets_student_idx on snippets (student_id, updated_at desc);
+
+-- ── Row Level Security ──────────────────────────────────────────────────────
+
+alter table projects       enable row level security;
+alter table project_likes  enable row level security;
+alter table lesson_unlocks enable row level security;
+alter table certificates   enable row level security;
+alter table notifications  enable row level security;
+alter table feedback       enable row level security;
+alter table daily_goals    enable row level security;
+alter table review_items   enable row level security;
+alter table snippets       enable row level security;
+
+-- A student sees published work from their own class, plus all of their own
+-- (drafts included). Staff see everything in their school.
+create policy projects_select on projects
+  for select using (
+    student_id = auth_profile_id()
+    or (
+      school_id = auth_school_id()
+      and published
+      and (auth_role() in ('teacher', 'admin') or auth_in_class(class_id))
+    )
+  );
+
+create policy projects_write_own on projects
+  for all using (student_id = auth_profile_id())
+  with check (student_id = auth_profile_id() and school_id = auth_school_id());
+
+create policy project_likes_select on project_likes
+  for select using (
+    exists (select 1 from projects p where p.id = project_id and p.school_id = auth_school_id())
+  );
+
+create policy project_likes_write_own on project_likes
+  for all using (student_id = auth_profile_id())
+  with check (student_id = auth_profile_id());
+
+create policy lesson_unlocks_select on lesson_unlocks
+  for select using (auth_teaches_class(class_id) or auth_in_class(class_id));
+
+create policy lesson_unlocks_write on lesson_unlocks
+  for all using (auth_teaches_class(class_id))
+  with check (auth_teaches_class(class_id));
+
+-- A teacher can see their students' certificates (they hand them out); a
+-- student sees only their own.
+create policy certificates_select on certificates
+  for select using (
+    student_id = auth_profile_id()
+    or (auth_role() in ('teacher', 'admin')
+        and exists (select 1 from profiles p where p.id = student_id and p.school_id = auth_school_id()))
+  );
+
+create policy certificates_insert_self on certificates
+  for insert with check (student_id = auth_profile_id());
+
+-- Notifications are strictly private to their recipient — no staff exception.
+create policy notifications_own on notifications
+  for all using (user_id = auth_profile_id())
+  with check (user_id = auth_profile_id());
+
+create policy feedback_select on feedback
+  for select using (
+    student_id = auth_profile_id()
+    or (auth_role() in ('teacher', 'admin')
+        and exists (select 1 from profiles p where p.id = student_id and p.school_id = auth_school_id()))
+  );
+
+create policy feedback_insert_staff on feedback
+  for insert with check (
+    teacher_id = auth_profile_id() and auth_role() in ('teacher', 'admin')
+  );
+
+-- A goal a student set for themselves is theirs alone. A teacher being able to
+-- read it would turn a self-set target into a monitored one, which is exactly
+-- the mechanic the research says backfires at this age.
+create policy daily_goals_own on daily_goals
+  for all using (student_id = auth_profile_id())
+  with check (student_id = auth_profile_id());
+
+create policy review_items_own on review_items
+  for all using (student_id = auth_profile_id())
+  with check (student_id = auth_profile_id());
+
+create policy snippets_own on snippets
+  for all using (student_id = auth_profile_id())
+  with check (student_id = auth_profile_id());
+
+create trigger projects_touch
+  before update on projects
+  for each row execute function touch_updated_at();
+
+create trigger snippets_touch
+  before update on snippets
+  for each row execute function touch_updated_at();
+
+
+-- ============================================================================
+-- v0.4 — challenges and skill mastery
+-- ============================================================================
+
+create type challenge_kind as enum ('parsons', 'predict_output', 'bug_hunt', 'fill_blanks');
+
+-- ── challenges ──────────────────────────────────────────────────────────────
+-- Short, game-shaped practice tasks. `payload` is jsonb because the four kinds
+-- have genuinely different shapes and normalising them would mean four tables
+-- and a join to render one card; the shapes are validated in TypeScript before
+-- anything is written (see src/lib/ai/teacher.ts for the generated path).
+--
+-- `class_id` null = part of the shared library. A teacher-generated challenge is
+-- scoped to their class and never leaks into another one's arcade.
+create table challenges (
+  id                 uuid primary key default gen_random_uuid(),
+  lesson_id          uuid not null references lessons(id) on delete cascade,
+  class_id           uuid references classes(id) on delete cascade,
+  created_by         uuid references profiles(id) on delete set null,
+  kind               challenge_kind not null,
+  title_ar           text not null,
+  title_en           text not null,
+  prompt_ar          text not null,
+  prompt_en          text not null,
+  language           code_language not null default 'html',
+  payload            jsonb not null,
+  skills             text[] not null default '{}',
+  xp                 int not null default 10 check (xp between 0 and 100),
+  time_limit_seconds int check (time_limit_seconds between 10 and 600),
+  created_at         timestamptz not null default now()
+);
+
+create index challenges_lesson_idx on challenges (lesson_id);
+create index challenges_class_idx on challenges (class_id);
+
+-- ── challenge_attempts ──────────────────────────────────────────────────────
+-- Every attempt is kept, replays included. A student may replay a challenge as
+-- often as they like — repetition is the point of the arcade — and each replay
+-- is evidence the mastery map should read. XP is gated in the application to
+-- the first correct attempt, so replaying can't farm points.
+create table challenge_attempts (
+  id           uuid primary key default gen_random_uuid(),
+  challenge_id uuid not null references challenges(id) on delete cascade,
+  student_id   uuid not null references profiles(id) on delete cascade,
+  correct      boolean not null,
+  -- Partial credit: seven of eight Parsons lines in place is not a zero.
+  accuracy     int not null check (accuracy between 0 and 100),
+  seconds      int not null default 0 check (seconds between 0 and 3600),
+  xp_awarded   int not null default 0,
+  attempted_at timestamptz not null default now()
+);
+
+create index challenge_attempts_student_idx on challenge_attempts (student_id, attempted_at desc);
+create index challenge_attempts_challenge_idx on challenge_attempts (challenge_id);
+
+-- ── Row Level Security ──────────────────────────────────────────────────────
+
+alter table challenges        enable row level security;
+alter table challenge_attempts enable row level security;
+
+-- The shared library is readable by anyone signed in; a class-scoped challenge
+-- only by that class and the teacher who owns it.
+create policy challenges_select on challenges
+  for select using (
+    class_id is null
+    or auth_in_class(class_id)
+    or auth_teaches_class(class_id)
+  );
+
+create policy challenges_write_staff on challenges
+  for all using (class_id is not null and auth_teaches_class(class_id))
+  with check (class_id is not null and auth_teaches_class(class_id));
+
+-- A student's own attempts, plus their teacher's view of them: the mastery map
+-- is a teaching surface, so a teacher must be able to see the evidence behind
+-- the number they are being shown.
+create policy challenge_attempts_select on challenge_attempts
+  for select using (
+    student_id = auth_profile_id()
+    or (auth_role() in ('teacher', 'admin')
+        and exists (select 1 from profiles p where p.id = student_id and p.school_id = auth_school_id()))
+  );
+
+create policy challenge_attempts_insert_self on challenge_attempts
+  for insert with check (student_id = auth_profile_id());
+
+-- Note: there is deliberately NO skill_mastery table.
+--
+-- Mastery is derived from submissions, quiz_attempts and challenge_attempts on
+-- every read (src/lib/data/skills.ts). Every input already exists, so a stored
+-- copy would only add a second source of truth that can drift from the evidence
+-- it summarises — and if we ever change how mastery is judged, a stored table
+-- would keep asserting a claim under rules we no longer believe in.
+
+
+-- ============================================================================
+-- v0.5 — teacher-authored lessons, and the gallery's social layer
+-- ============================================================================
+
+create type reaction_kind as enum ('love', 'clever', 'beautiful', 'funny');
+
+-- ── Teacher-authored lessons ────────────────────────────────────────────────
+--
+-- The seeded curriculum in `lessons` is global and read-only to teachers. What
+-- a teacher generates in the studio lands here instead: same shape, plus
+-- provenance and a tenant. Keeping them in a separate table rather than adding
+-- a `school_id` column to `lessons` means the shared curriculum can never be
+-- edited by one school by accident, and RLS on the two is genuinely different —
+-- `lessons` is readable by everyone, this is not.
+--
+-- `class_id` null means the teacher published it school-wide.
+create table custom_lessons (
+  id                uuid primary key default gen_random_uuid(),
+  school_id         uuid not null references schools(id) on delete cascade,
+  class_id          uuid references classes(id) on delete cascade,
+  created_by        uuid not null references profiles(id) on delete cascade,
+  slug              text not null unique,
+  title_ar          text not null,
+  title_en          text not null,
+  description_ar    text not null,
+  description_en    text not null,
+  difficulty        lesson_difficulty not null default 'beginner',
+  grade_level       int not null check (grade_level between 1 and 12),
+  estimated_minutes int not null default 40,
+  position          int not null default 1000,
+  icon              text not null default '📘',
+  -- Steps and the exercise live as jsonb rather than in `lesson_steps` and
+  -- `exercises`: those tables are foreign-keyed to the global `lessons` table,
+  -- and an authored lesson is a single document a teacher created, reviewed and
+  -- published in one action. There is nothing to query across them.
+  steps             jsonb not null default '[]',
+  exercise          jsonb,
+  quiz_id           uuid references quizzes(id) on delete set null,
+  /** The teacher's original brief, so they can see what produced this. */
+  source_note       text not null default '',
+  created_at        timestamptz not null default now()
+);
+
+create index custom_lessons_school_idx on custom_lessons (school_id, class_id);
+
+-- ── Gallery: reactions ──────────────────────────────────────────────────────
+--
+-- Four fixed reactions, one per student per project (the composite primary key
+-- is what enforces that). Deliberately not free-text comments from students:
+-- a text box in a class of thirteen-year-olds is a moderation surface someone
+-- has to staff, and a school would be right to refuse it. But a single "like"
+-- was too blunt to say anything, and none of these four can be used as an
+-- insult.
+create table project_reactions (
+  project_id uuid not null references projects(id) on delete cascade,
+  student_id uuid not null references profiles(id) on delete cascade,
+  kind       reaction_kind not null,
+  created_at timestamptz not null default now(),
+  primary key (project_id, student_id)
+);
+
+-- ── Gallery: teacher notes ──────────────────────────────────────────────────
+--
+-- The one comment surface on student work, and teacher-only by design: it is
+-- moderated by definition, because the person writing it is accountable for it
+-- in a way a classmate isn't.
+create table project_comments (
+  id         uuid primary key default gen_random_uuid(),
+  project_id uuid not null references projects(id) on delete cascade,
+  teacher_id uuid not null references profiles(id) on delete cascade,
+  body       text not null check (length(body) between 1 and 400),
+  created_at timestamptz not null default now()
+);
+
+create index project_comments_project_idx on project_comments (project_id, created_at);
+
+-- ── Gallery: featured + remix lineage ───────────────────────────────────────
+
+alter table projects
+  add column if not exists featured boolean not null default false,
+  -- Reading and extending someone else's code is how people learn, so remixing
+  -- is encouraged — and attributed, so the original author is credited by the
+  -- system rather than having to complain about being copied.
+  add column if not exists remixed_from uuid references projects(id) on delete set null;
+
+-- At most one featured project per class.
+create unique index projects_one_featured_per_class
+  on projects (class_id) where featured;
+
+-- ── Row Level Security ──────────────────────────────────────────────────────
+
+alter table custom_lessons     enable row level security;
+alter table project_reactions  enable row level security;
+alter table project_comments   enable row level security;
+
+-- A student sees authored lessons published to their class or school-wide;
+-- staff see everything their school wrote, so a colleague's work is
+-- discoverable rather than siloed.
+create policy custom_lessons_select on custom_lessons
+  for select using (
+    school_id = auth_school_id()
+    and (
+      auth_role() in ('teacher', 'admin')
+      or class_id is null
+      or auth_in_class(class_id)
+    )
+  );
+
+create policy custom_lessons_write_staff on custom_lessons
+  for all using (created_by = auth_profile_id() and auth_role() in ('teacher', 'admin'))
+  with check (created_by = auth_profile_id() and school_id = auth_school_id());
+
+create policy project_reactions_select on project_reactions
+  for select using (
+    exists (select 1 from projects p where p.id = project_id and p.school_id = auth_school_id())
+  );
+
+create policy project_reactions_write_own on project_reactions
+  for all using (student_id = auth_profile_id())
+  with check (student_id = auth_profile_id());
+
+create policy project_comments_select on project_comments
+  for select using (
+    exists (select 1 from projects p where p.id = project_id and p.school_id = auth_school_id())
+  );
+
+create policy project_comments_write_staff on project_comments
+  for all using (teacher_id = auth_profile_id() and auth_role() in ('teacher', 'admin'))
+  with check (teacher_id = auth_profile_id() and auth_role() in ('teacher', 'admin'));

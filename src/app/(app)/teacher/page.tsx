@@ -8,6 +8,8 @@ import {
   listClassesForTeacher,
   listLessons,
   listSubmissionsForClass,
+  listUnlockedLessonIds,
+  findFeedbackForSubmission,
 } from "@/lib/data/queries";
 import { classStats, commonMistakes, studentProgress } from "@/lib/data/analytics";
 import { getLessonById } from "@/lib/seed/lessons";
@@ -21,6 +23,13 @@ import {
   requestQuizGeneration,
   toggleClassAiHints,
 } from "@/lib/data/actions";
+import {
+  importRosterCsv,
+  leaveFeedback,
+  requestLessonPlan,
+  setLessonUnlocked,
+  toggleLessonGating,
+} from "@/lib/data/actions-v03";
 
 export default async function TeacherPage({
   searchParams,
@@ -53,10 +62,12 @@ export default async function TeacherPage({
               studentAvatar: student?.avatar_emoji ?? "🙂",
               lessonTitleAr: lesson?.title_ar ?? "",
               lessonTitleEn: lesson?.title_en ?? "",
+              feedback: findFeedbackForSubmission(s.id) ?? null,
             };
           }),
         mistakes: commonMistakes(selected.id),
         assignedLessonIds: listAssignmentsForClass(selected.id).map((a) => a.lesson_id),
+        unlockedLessonIds: listUnlockedLessonIds(selected.id),
       }
     : null;
 
@@ -87,6 +98,11 @@ export default async function TeacherPage({
         requestLessonSimplification,
         approveGeneratedQuiz,
         createAnnouncement,
+        importRosterCsv,
+        toggleLessonGating,
+        setLessonUnlocked,
+        leaveFeedback,
+        requestLessonPlan,
       }}
     />
   );

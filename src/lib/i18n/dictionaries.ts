@@ -1,4 +1,14 @@
 import type { Lang } from "@/types";
+import { galleryDict } from "./dict-gallery";
+import { playgroundDict } from "./dict-playground";
+import { reviewDict } from "./dict-review";
+import { certificatesDict } from "./dict-certificates";
+import { teacherToolsDict } from "./dict-teacher-tools";
+import { studentHomeDict } from "./dict-student-home";
+import { challengesDict } from "./dict-challenges";
+import { skillsDict } from "./dict-skills";
+import { copilotDict } from "./dict-copilot";
+import { studioDict } from "./dict-studio";
 
 /**
  * Flat, dotted-key dictionary. Arabic is the source language (Arabic-first
@@ -318,6 +328,15 @@ export const dictionaries = {
     "ex.hintTitle": "تلميح",
     "ex.hintExhausted": "استخدمت كل التلميحات. حاول أن تجرّب بنفسك الآن — أنت أقرب مما تظن!",
     "ex.hintsDisabled": "أوقف معلمك التلميحات الذكية لهذه الشعبة.",
+    "app.nav.challenges": "التحديات",
+    "app.nav.skills": "خريطة المهارات",
+    "app.nav.copilot": "مساعد المعلّم",
+    "app.nav.studio": "استوديو المحتوى",
+    "lessons.locked": "مقفل",
+    "lessons.lockedHint": "سيفتحه معلمك عندما يصل إليه الصف.",
+    "ex.doctor": "طبيب الأخطاء",
+    "ex.doctorTitle": "لماذا لا يعمل كودك؟",
+    "ex.doctorNote": "أشخّص السبب فقط — التعديل تكتبه أنت. هذه المحادثة يراها معلمك.",
     "ex.nextLesson": "الدرس التالي",
     "ex.backToLesson": "رجوع للدرس",
     "ex.runFirst": "اضغط «شغّل الكود» لرؤية النتيجة.",
@@ -420,6 +439,7 @@ export const dictionaries = {
     "chat.scope": "المساعد يجيب عن أسئلة التعليم والمنصة فقط.",
     "chat.engine.demo": "نسخة تجريبية",
     "chat.engine.openai": "ذكاء اصطناعي",
+    "chat.engine.claude": "ذكاء اصطناعي",
 
     // Announcements
     "ann.title": "الإعلانات",
@@ -755,6 +775,15 @@ export const dictionaries = {
     "ex.hintTitle": "Hint",
     "ex.hintExhausted": "You've used every hint. Give it a try on your own now — you're closer than you think!",
     "ex.hintsDisabled": "Your teacher has turned AI hints off for this class.",
+    "app.nav.challenges": "Challenges",
+    "app.nav.skills": "Skill map",
+    "app.nav.copilot": "Teacher copilot",
+    "app.nav.studio": "Content studio",
+    "lessons.locked": "Locked",
+    "lessons.lockedHint": "Your teacher will open this when the class gets there.",
+    "ex.doctor": "Error Doctor",
+    "ex.doctorTitle": "Why isn't your code working?",
+    "ex.doctorNote": "I diagnose the cause only — you type the fix. Your teacher can see this.",
     "ex.nextLesson": "Next lesson",
     "ex.backToLesson": "Back to lesson",
     "ex.runFirst": "Press “Run code” to see the result.",
@@ -851,6 +880,7 @@ export const dictionaries = {
     "chat.scope": "The assistant answers education and platform questions only.",
     "chat.engine.demo": "Demo",
     "chat.engine.openai": "AI",
+    "chat.engine.claude": "AI",
 
     "ann.title": "Announcements",
     "ann.new": "New announcement",
@@ -881,8 +911,36 @@ export const dictionaries = {
 export type DictKey = keyof (typeof dictionaries)["ar"];
 export type Dict = Record<string, string>;
 
+/**
+ * Feature dictionaries.
+ *
+ * The base `dictionaries` object above is the original ten-lesson product. As
+ * surfaces were added (gallery, playground, review, certificates, parent
+ * digest…) their strings went into one small module each rather than into a
+ * single thousand-line object. Two reasons: an Arabic reviewer can be handed
+ * one file that corresponds to one screen, and two people can add strings for
+ * two features without editing the same lines.
+ *
+ * Merge order puts the feature packs last, so a feature may deliberately
+ * override a base string — but a collision is almost always a mistake, so keys
+ * are namespaced by feature (`gallery.*`, `review.*`, …).
+ */
+const FEATURE_PACKS: { ar: Record<string, string>; en: Record<string, string> }[] = [
+  galleryDict,
+  playgroundDict,
+  reviewDict,
+  certificatesDict,
+  teacherToolsDict,
+  studentHomeDict,
+  challengesDict,
+  skillsDict,
+  copilotDict,
+  studioDict,
+];
+
 export function getDictionary(lang: Lang): Dict {
-  return dictionaries[lang] as unknown as Dict;
+  const base = dictionaries[lang] as unknown as Dict;
+  return Object.assign({}, base, ...FEATURE_PACKS.map((pack) => pack[lang]));
 }
 
 /** Look up a key and interpolate `{placeholders}`. Falls back to the key itself. */

@@ -1,4 +1,7 @@
 import type { Lesson, Quiz } from "@/types";
+// Explicit .ts extension: scripts/generate-seed.mjs loads this module through
+// Node's ESM loader, which (unlike the bundler) will not guess it.
+import { PYTHON_LESSONS, PYTHON_QUIZZES } from "./lessons-python.ts";
 
 /**
  * The ten seeded lessons. Content is authored Arabic-first; the English side is
@@ -8,7 +11,7 @@ import type { Lesson, Quiz } from "@/types";
  * Every lesson ships with content steps, a worked example, an auto-checked
  * exercise, and a quiz — that is the unit a teacher assigns for one period.
  */
-export const LESSONS: Lesson[] = [
+const CORE_LESSONS: Lesson[] = [
   // ── 1 ──────────────────────────────────────────────────────────────────────
   {
     id: "lsn-1",
@@ -1343,7 +1346,7 @@ function checkGuess(guess) {
  * The lesson quizzes. Each mixes the three question types the MVP supports:
  * multiple choice, true/false, and code understanding.
  */
-export const QUIZZES: Quiz[] = [
+const CORE_QUIZZES: Quiz[] = [
   {
     id: "qz-1",
     lesson_id: "lsn-1",
@@ -2067,3 +2070,14 @@ export function getLessonById(id: string): Lesson | undefined {
 export function getQuizById(id: string): Quiz | undefined {
   return QUIZZES.find((q) => q.id === id);
 }
+
+/**
+ * The full curriculum: the ten web/JS/AI lessons above, plus the Python track.
+ *
+ * Python lives in its own file rather than being appended here because it is a
+ * separable product decision — a school on an older lab with no reliable
+ * internet can drop the Python track (its in-browser interpreter needs a
+ * network on first run) without touching the rest of the curriculum.
+ */
+export const LESSONS: Lesson[] = [...CORE_LESSONS, ...PYTHON_LESSONS];
+export const QUIZZES: Quiz[] = [...CORE_QUIZZES, ...PYTHON_QUIZZES];
