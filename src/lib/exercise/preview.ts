@@ -17,7 +17,6 @@ const LOOP_GUARD = `
 // Stop an accidental infinite loop from freezing the student's browser.
 (function () {
   var start = Date.now();
-  var origError = window.onerror;
   window.__scl_tick = function () {
     if (Date.now() - start > 2000) {
       throw new Error("__SCL_TIMEOUT__");
@@ -29,9 +28,18 @@ const LOOP_GUARD = `
 /**
  * Injects a tick call into the body of every loop. Crude but effective: a
  * runaway `while (true)` throws after two seconds instead of locking the tab.
+ *
+ * The condition pattern allows one level of nested parentheses, because the
+ * loops students actually write include calls — `while (queue.pop())`,
+ * `for (let i = 0; i < arr.length(); i++)`. A flat `[^)]*` stops at the first
+ * inner `)` and silently leaves exactly those loops unguarded, which is the
+ * worst case: the guard looks present and isn't.
  */
 function guardLoops(js: string): string {
-  return js.replace(/\b(for|while)\s*\(([^)]*)\)\s*\{/g, "$1 ($2) { window.__scl_tick();");
+  return js.replace(
+    /\b(for|while)\s*\(((?:[^()]|\([^()]*\))*)\)\s*\{/g,
+    "$1 ($2) { window.__scl_tick();",
+  );
 }
 
 const CONSOLE_BRIDGE = `
@@ -97,7 +105,130 @@ const CONSOLE_STYLES = `
   .scl-error { color: #fca5a5; direction: rtl; text-align: right; }
 `;
 
+/**
+ * Python runs through Pyodide — CPython compiled to WebAssembly — loaded from a
+ * CDN *inside the same sandboxed iframe*. The security model is unchanged and
+ * this is the point: the frame still has no `allow-same-origin`, so the Python
+ * interpreter and everything a student runs in it live at an opaque origin with
+ * no reach into our cookies, storage, or DOM. Still nothing executes on a
+ * server.
+ *
+ * The costs, stated honestly because a school will hit both:
+ *  - The runtime is a ~10 MB download on first run. It's cached afterwards, but
+ *    the first Python lesson of the term will be slow on a school connection.
+ *  - It needs internet. Unlike the HTML/CSS/JS lessons, the Python track is not
+ *    usable offline, so the message below says so in plain Arabic rather than
+ *    failing silently.
+ *
+ * `input()` is stubbed to return "" rather than blocking: a `while` loop around
+ * a blocking prompt in a lab of twelve-year-olds is a room full of frozen tabs.
+ */
+const PYODIDE_CDN = "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js";
+
+function buildPythonDocument(code: string): string {
+  // The student's source is embedded as a JSON string literal, so quotes,
+  // backslashes and newlines in their code can't break out of the wrapper.
+  //
+  // JSON.stringify does NOT escape `/`, so a literal `</script>` inside a
+  // Python string would still close our wrapper tag and inject markup into the
+  // frame — the same hazard the JS path guards against below. The frame is
+  // sandboxed with an opaque origin, so the blast radius is the student's own
+  // preview, but the two paths should not disagree about a rule this simple.
+  const source = JSON.stringify(code).replace(/<\/script/gi, "<\\/script");
+
+  return `<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <style>${CONSOLE_STYLES}
+    #__scl_status { color: #64748b; font-size: 13px; padding: 4px 0; }
+  </style>
+</head>
+<body>
+<div id="__scl_status">جارٍ تحضير بايثون… (قد يستغرق بضع ثوانٍ في أول مرة)</div>
+<div id="__scl_console"></div>
+<script>
+(function () {
+  var out = document.getElementById("__scl_console");
+  var status = document.getElementById("__scl_status");
+
+  function write(text, kind) {
+    var line = document.createElement("div");
+    line.className = "scl-line scl-" + kind;
+    line.textContent = text;
+    out.appendChild(line);
+  }
+
+  function fail(message) {
+    status.style.display = "none";
+    write(message, "error");
+  }
+
+  var script = document.createElement("script");
+  script.src = ${JSON.stringify(PYODIDE_CDN)};
+  script.onerror = function () {
+    fail("تعذّر تحميل بايثون. تأكد من اتصال الإنترنت — دروس بايثون تحتاج اتصالاً في أول تشغيل.");
+  };
+  script.onload = function () {
+    loadPyodide({ stdout: function (t) { write(t, "log"); }, stderr: function (t) { write(t, "error"); } })
+      .then(function (pyodide) {
+        status.style.display = "none";
+        // input() would block the single browser thread forever. Return an
+        // empty string and say so, rather than hanging the student's tab.
+        pyodide.runPython(
+          "import builtins, sys, time\\n" +
+          "def _scl_input(prompt=''):\\n" +
+          "    if prompt: print(prompt)\\n" +
+          "    print('(input() لا يعمل هنا — جرّب أن تسند القيمة مباشرة إلى متغيّر)')\\n" +
+          "    return ''\\n" +
+          "builtins.input = _scl_input\\n" +
+          // The Python equivalent of the JS loop guard. An endless while on the
+          // frame's only thread freezes the tab for good, and the first thing a
+          // class of twelve-year-olds does with a loop is forget to advance it.
+          // A trace hook fires per line, so a runaway loop raises after five
+          // seconds and the student gets a sentence instead of a dead laptop.
+          // (Pyodide's interrupt buffer would be cheaper but needs
+          // SharedArrayBuffer, i.e. COOP/COEP headers we don't set.)
+          "_scl_deadline = time.time() + 5\\n" +
+          "def _scl_trace(frame, event, arg):\\n" +
+          "    if time.time() > _scl_deadline:\\n" +
+          "        raise TimeoutError('__SCL_TIMEOUT__')\\n" +
+          "    return _scl_trace\\n" +
+          "sys.settrace(_scl_trace)\\n"
+        );
+        try {
+          pyodide.runPython(${source});
+        } catch (e) {
+          var message = String(e && e.message ? e.message : e).trim();
+
+          if (message.indexOf("__SCL_TIMEOUT__") !== -1) {
+            write("توقّف التنفيذ: يبدو أن لديك حلقة لا تنتهي! تأكد من أن العدّاد يتقدّم في كل دورة.", "error");
+          } else {
+            // Python tracebacks are long and end with the useful line; a
+            // beginner needs that last line, not the interpreter's call stack.
+            var lines = message.split("\\n").filter(function (l) { return l.trim(); });
+            write("خطأ: " + (lines[lines.length - 1] || message), "error");
+          }
+        } finally {
+          // Leaving the trace hook installed would tax every later run in this
+          // frame, and the guard has already done its job for this one.
+          try { pyodide.runPython("import sys\\nsys.settrace(None)\\n"); } catch (ignored) {}
+        }
+      })
+      .catch(function () {
+        fail("تعذّر تشغيل بايثون في المتصفح. حدّث الصفحة وحاول مرة أخرى.");
+      });
+  };
+  document.body.appendChild(script);
+})();
+</script>
+</body>
+</html>`;
+}
+
 export function buildPreviewDocument(code: string, language: ExerciseLanguage): string {
+  if (language === "python") return buildPythonDocument(code);
+
   // HTML exercises may carry their own <style>/<script>; JS exercises are just a
   // script body. CSS-only exercises are authored as HTML with a <style> block,
   // so they take the same path.

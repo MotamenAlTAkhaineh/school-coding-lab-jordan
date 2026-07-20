@@ -46,6 +46,51 @@ export const BADGES: Badge[] = [
     icon: "🤖",
     color: "violet",
   },
+  {
+    code: "python_starter",
+    name_ar: "Python Starter",
+    name_en: "Python Starter",
+    description_ar: "شغّلت أول برنامج بلغة بايثون.",
+    description_en: "Ran your first Python program.",
+    icon: "🐍",
+    color: "sky",
+  },
+  {
+    code: "data_thinker",
+    name_ar: "Data Thinker",
+    name_en: "Data Thinker",
+    description_ar: "تعاملت مع القوائم والبيانات في بايثون.",
+    description_en: "Worked with lists and data in Python.",
+    icon: "📊",
+    color: "teal",
+  },
+  {
+    code: "project_builder",
+    name_ar: "Project Builder",
+    name_en: "Project Builder",
+    description_ar: "نشرت أول مشروع لك في معرض الشعبة.",
+    description_en: "Published your first project to the class gallery.",
+    icon: "🚀",
+    color: "orange",
+  },
+  {
+    code: "helpful_peer",
+    name_ar: "Helpful Peer",
+    name_en: "Helpful Peer",
+    description_ar: "شجّعت زملاءك بإعجابات على مشاريعهم.",
+    description_en: "Cheered on your classmates' projects.",
+    icon: "🤝",
+    color: "rose",
+  },
+  {
+    code: "streak_7",
+    name_ar: "أسبوع كامل",
+    name_en: "Seven-Day Streak",
+    description_ar: "تعلّمت سبعة أيام متتالية.",
+    description_en: "Learned seven days in a row.",
+    icon: "🔥",
+    color: "red",
+  },
 ];
 
 /**
@@ -57,6 +102,8 @@ export const LESSON_BADGE_MAP: Record<string, string> = {
   "lsn-5": "js_beginner",
   "lsn-8": "problem_solver",
   "lsn-10": "ai_explorer",
+  "lsn-11": "python_starter",
+  "lsn-15": "data_thinker",
 };
 
 export function getBadge(code: string): Badge | undefined {

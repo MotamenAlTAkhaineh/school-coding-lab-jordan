@@ -19,11 +19,16 @@ import {
 import { useI18n } from "@/lib/i18n/client";
 import { Card, CardHeader, Chip, EmptyState, PageHeader, PlaceholderNote, ProgressBar, StatCard } from "@/components/ui";
 import { AnnouncementsCard } from "@/components/announcements/AnnouncementsCard";
+import { RosterImportPanel } from "./RosterImportPanel";
+import { LessonGatingPanel } from "./LessonGatingPanel";
+import { LessonPlanPanel } from "./LessonPlanPanel";
+import { SubmissionFeedbackForm } from "./SubmissionFeedbackForm";
 import { cn, formatDate } from "@/lib/utils";
-import type { AiFeature, Klass, Lesson, Role, Submission } from "@/types";
+import type { AiFeature, Feedback, Klass, Lang, Lesson, Role, Submission } from "@/types";
 import type { AnnouncementRow } from "@/lib/data/queries";
 import type { ClassStats, CommonMistake, StudentProgress } from "@/lib/data/analytics";
 import type { GeneratedQuestion } from "@/lib/ai/provider";
+import type { ImportResult } from "@/lib/data/actions-v03";
 
 interface SubmissionRow {
   submission: Submission;
@@ -31,6 +36,7 @@ interface SubmissionRow {
   studentAvatar: string;
   lessonTitleAr: string;
   lessonTitleEn: string;
+  feedback: Feedback | null;
 }
 
 interface AiLogRow {
@@ -50,6 +56,7 @@ interface Detail {
   submissions: SubmissionRow[];
   mistakes: CommonMistake[];
   assignedLessonIds: string[];
+  unlockedLessonIds: string[];
 }
 
 interface Actions {
@@ -64,6 +71,11 @@ interface Actions {
   requestLessonSimplification: (lessonId: string, lang: "ar" | "en") => Promise<string>;
   approveGeneratedQuiz: (lessonId: string, classId: string) => Promise<{ ok: boolean }>;
   createAnnouncement: (formData: FormData) => Promise<void>;
+  importRosterCsv: (classId: string, csv: string) => Promise<ImportResult>;
+  toggleLessonGating: (classId: string, enabled: boolean) => Promise<void>;
+  setLessonUnlocked: (classId: string, lessonId: string, unlocked: boolean) => Promise<void>;
+  leaveFeedback: (formData: FormData) => Promise<{ ok: boolean }>;
+  requestLessonPlan: (lessonId: string, classId: string | null, lang: Lang) => Promise<string>;
 }
 
 export function TeacherDashboard({
@@ -284,7 +296,11 @@ export function TeacherDashboard({
               ) : (
                 <div className="space-y-2">
                   {detail.submissions.map((row) => (
-                    <SubmissionItem key={row.submission.id} row={row} />
+                    <SubmissionItem
+                      key={row.submission.id}
+                      row={row}
+                      leaveFeedback={actions.leaveFeedback}
+                    />
                   ))}
                 </div>
               )}
@@ -315,6 +331,29 @@ export function TeacherDashboard({
                 </div>
               )}
             </Card>
+          </div>
+
+          <LessonPlanPanel
+            lessons={lessons}
+            classId={detail.klass.id}
+            requestPlan={actions.requestLessonPlan}
+          />
+
+          <div className="grid gap-6 lg:grid-cols-2">
+            <LessonGatingPanel
+              classId={detail.klass.id}
+              enabled={detail.klass.lesson_gating_enabled}
+              lessons={lessons}
+              unlockedLessonIds={detail.unlockedLessonIds}
+              toggleGating={actions.toggleLessonGating}
+              setUnlocked={actions.setLessonUnlocked}
+            />
+
+            <RosterImportPanel
+              classes={classes}
+              selectedClassId={detail.klass.id}
+              importRoster={actions.importRosterCsv}
+            />
           </div>
 
           <AnnouncementsCard
@@ -492,7 +531,13 @@ export function TeacherDashboard({
   );
 }
 
-function SubmissionItem({ row }: { row: SubmissionRow }) {
+function SubmissionItem({
+  row,
+  leaveFeedback,
+}: {
+  row: SubmissionRow;
+  leaveFeedback: (formData: FormData) => Promise<{ ok: boolean }>;
+}) {
   const { t, pick } = useI18n();
   const [open, setOpen] = useState(false);
   const passed = row.submission.status === "passed";
@@ -517,9 +562,19 @@ function SubmissionItem({ row }: { row: SubmissionRow }) {
       </button>
 
       {open && (
-        <pre className="code-ltr max-h-48 overflow-auto border-t border-slate-100 bg-slate-900 p-3 text-xs leading-relaxed text-slate-200">
-          {row.submission.code || "—"}
-        </pre>
+        <>
+          <pre className="code-ltr max-h-48 overflow-auto border-t border-slate-100 bg-slate-900 p-3 text-xs leading-relaxed text-slate-200">
+            {row.submission.code || "—"}
+          </pre>
+
+          {/* Feedback lives behind the same disclosure as the code, because a
+              note written without reading the work is worth nothing. */}
+          <SubmissionFeedbackForm
+            submissionId={row.submission.id}
+            existing={row.feedback}
+            leaveFeedback={leaveFeedback}
+          />
+        </>
       )}
     </div>
   );

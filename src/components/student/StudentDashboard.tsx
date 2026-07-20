@@ -1,15 +1,42 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Flame, Medal, Play, Star, Trophy, ClipboardCheck, Lock } from "lucide-react";
+import { useState, useTransition } from "react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Award,
+  Brain,
+  Flame,
+  Images,
+  Medal,
+  MessageSquareQuote,
+  Play,
+  Star,
+  Target,
+  Trophy,
+  ClipboardCheck,
+  Lock,
+} from "lucide-react";
 import { useI18n } from "@/lib/i18n/client";
 import { Card, CardHeader, Chip, EmptyState, ProgressBar, StatCard } from "@/components/ui";
 import { AnnouncementsCard } from "@/components/announcements/AnnouncementsCard";
+import { setDailyGoal } from "@/lib/data/actions-v03";
 import { cn, formatDate, timeUntil } from "@/lib/utils";
-import type { Badge, Competition, Lesson, Quiz, SessionUser } from "@/types";
-import type { AnnouncementRow } from "@/lib/data/queries";
+import type { Badge, Certificate, Competition, DailyGoal, Lesson, Quiz, SessionUser, TrackCode } from "@/types";
+import type { AnnouncementRow, FeedbackRow } from "@/lib/data/queries";
 
 type Status = "passed" | "in_progress" | "not_started";
+
+interface TrackRow {
+  code: TrackCode;
+  name_ar: string;
+  name_en: string;
+  icon: string;
+  done: number;
+  total: number;
+  earned: boolean;
+}
 
 interface Props {
   user: SessionUser;
@@ -25,12 +52,22 @@ interface Props {
   className: string | null;
   lessons: Lesson[];
   statuses: Record<string, Status>;
-  quizzes: { quiz: Quiz; lesson: Lesson }[];
+  /**
+   * `lesson` is null for a quiz a teacher generated straight from a worksheet —
+   * it belongs to a class, not to a lesson in the curriculum.
+   */
+  quizzes: { quiz: Quiz; lesson: Lesson | null }[];
   competitions: Competition[];
   allBadges: Badge[];
   earnedBadges: string[];
   nextLesson: Lesson | null;
   announcements: AnnouncementRow[];
+  dailyGoal: DailyGoal | null;
+  dueReviews: number;
+  tracks: TrackRow[];
+  certificates: Certificate[];
+  feedback: FeedbackRow[];
+  publishedProjects: number;
 }
 
 export function StudentDashboard({
@@ -45,6 +82,12 @@ export function StudentDashboard({
   earnedBadges,
   nextLesson,
   announcements,
+  dailyGoal,
+  dueReviews,
+  tracks,
+  certificates,
+  feedback,
+  publishedProjects,
 }: Props) {
   const { t, lang, pick, dir } = useI18n();
   const Arrow = dir === "rtl" ? ArrowLeft : ArrowRight;
@@ -103,6 +146,11 @@ export function StudentDashboard({
         />
       </div>
 
+      <div className="stagger grid gap-4 lg:grid-cols-2">
+        <DailyGoalCard goal={dailyGoal} />
+        <ReviewCard due={dueReviews} />
+      </div>
+
       {announcements.length > 0 && <AnnouncementsCard items={announcements} />}
 
       <div className="grid gap-6 lg:grid-cols-3">
@@ -124,6 +172,8 @@ export function StudentDashboard({
               </div>
             )}
           </Card>
+
+          <FeedbackCard items={feedback} />
 
           <Card>
             <CardHeader title={t("student.myBadges")} icon={<Medal className="h-[18px] w-[18px]" />} />
@@ -154,6 +204,10 @@ export function StudentDashboard({
         </div>
 
         <div className="space-y-6">
+          <TracksCard tracks={tracks} certificates={certificates} />
+
+          <ProjectsCard published={publishedProjects} />
+
           <Card>
             <CardHeader
               title={t("student.upcomingQuizzes")}
@@ -170,7 +224,7 @@ export function StudentDashboard({
                     href={`/quiz/${quiz.id}`}
                     className="flex items-center gap-3 rounded-xl border border-slate-100 p-3 transition hover:border-brand-200 hover:bg-brand-50/40"
                   >
-                    <span className="text-xl">{lesson.icon}</span>
+                    <span className="text-xl">{lesson?.icon ?? "📝"}</span>
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-semibold text-slate-800">
                         {pick(quiz.title_ar, quiz.title_en)}
@@ -225,6 +279,224 @@ export function StudentDashboard({
         </div>
       </div>
     </div>
+  );
+}
+
+const GOAL_CHOICES = [1, 2, 3, 4, 5];
+
+/**
+ * The student's own target for today.
+ *
+ * Everything here is phrased as an invitation rather than an assignment, and
+ * there is no failure state: a goal that hasn't been met yet gets the same warm
+ * copy as one that has. A self-chosen number that occasionally goes unmet is
+ * still doing its job; a number that makes a twelve-year-old feel watched is
+ * not.
+ */
+function DailyGoalCard({ goal }: { goal: DailyGoal | null }) {
+  const { t } = useI18n();
+  const [pending, startTransition] = useTransition();
+  const [editing, setEditing] = useState(false);
+
+  const choose = (target: number) => {
+    setEditing(false);
+    // 15 minutes per exercise is the median from the lesson estimates — the
+    // student picks a count, not a stopwatch.
+    startTransition(() => void setDailyGoal(target, target * 15));
+  };
+
+  if (!goal || editing) {
+    return (
+      <Card>
+        <CardHeader title={t("home.goal.title")} icon={<Target className="h-[18px] w-[18px]" />} />
+        <p className="text-sm text-slate-600">{t("home.goal.ask")}</p>
+
+        <div className="mt-3 flex flex-wrap gap-2">
+          {GOAL_CHOICES.map((n) => (
+            <button
+              key={n}
+              type="button"
+              disabled={pending}
+              onClick={() => choose(n)}
+              className={cn(
+                "h-11 w-11 rounded-xl border text-base font-bold transition",
+                goal?.target_exercises === n
+                  ? "border-brand-300 bg-brand-50 text-brand-700"
+                  : "border-slate-200 text-slate-600 hover:border-brand-300 hover:bg-brand-50/50 hover:text-brand-700",
+                pending && "opacity-50",
+              )}
+            >
+              {n}
+            </button>
+          ))}
+        </div>
+
+        <p className="mt-3 text-xs text-slate-400">
+          {pending ? t("home.goal.saving") : t("home.goal.private")}
+        </p>
+      </Card>
+    );
+  }
+
+  const percent = (goal.completed_exercises / Math.max(1, goal.target_exercises)) * 100;
+  const reached = goal.completed_exercises >= goal.target_exercises;
+
+  return (
+    <Card>
+      <CardHeader
+        title={t("home.goal.title")}
+        icon={<Target className="h-[18px] w-[18px]" />}
+        action={
+          <button
+            type="button"
+            onClick={() => setEditing(true)}
+            className="text-xs font-semibold text-brand-600 hover:text-brand-700"
+          >
+            {t("home.goal.change")}
+          </button>
+        }
+      />
+
+      <p className="text-2xl font-bold text-slate-900">
+        {t("home.goal.count", { done: goal.completed_exercises, target: goal.target_exercises })}
+        <span className="ms-2 text-sm font-medium text-slate-400">{t("home.goal.exercises")}</span>
+      </p>
+
+      <ProgressBar percent={percent} className="mt-3" />
+
+      <p className="mt-3 text-sm text-slate-500">
+        {reached ? t("home.goal.reached") : t("home.goal.onTrack")}
+      </p>
+    </Card>
+  );
+}
+
+/** Spaced repetition, surfaced only when there is genuinely something due. */
+function ReviewCard({ due }: { due: number }) {
+  const { t } = useI18n();
+
+  if (due === 0) {
+    return (
+      <Card className="flex items-center justify-center">
+        <p className="text-sm text-slate-400">{t("home.review.none")}</p>
+      </Card>
+    );
+  }
+
+  return (
+    <Card>
+      <CardHeader title={t("home.review.title")} icon={<Brain className="h-[18px] w-[18px]" />} />
+      <p className="text-2xl font-bold text-slate-900">{t("home.review.due", { count: due })}</p>
+      <p className="mt-2 text-sm text-slate-500">{t("home.review.hint")}</p>
+      <Link href="/review" className="btn-ghost mt-3 inline-flex text-sm font-semibold text-brand-600">
+        {t("home.review.start")}
+      </Link>
+    </Card>
+  );
+}
+
+function TracksCard({ tracks, certificates }: { tracks: TrackRow[]; certificates: Certificate[] }) {
+  const { t, pick } = useI18n();
+
+  return (
+    <Card>
+      <CardHeader
+        title={t("home.tracks.title")}
+        subtitle={t("home.tracks.subtitle")}
+        icon={<Award className="h-[18px] w-[18px]" />}
+      />
+
+      <div className="space-y-3">
+        {tracks.map((track) => (
+          <div key={track.code}>
+            <div className="flex items-center gap-2">
+              <span className="text-base">{track.icon}</span>
+              <span className="flex-1 truncate text-sm font-semibold text-slate-800">
+                {pick(track.name_ar, track.name_en)}
+              </span>
+              {track.earned && <Chip tone="emerald">{t("home.tracks.ready")}</Chip>}
+            </div>
+            <div className="mt-1.5 flex items-center gap-2">
+              <ProgressBar percent={(track.done / Math.max(1, track.total)) * 100} className="flex-1" />
+              <span className="shrink-0 text-xs text-slate-400">
+                {t("home.tracks.lessons", { done: track.done, total: track.total })}
+              </span>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <p className="mt-4 text-xs text-slate-500">
+        {certificates.length > 0
+          ? `🎓 ${certificates.length} ${t("home.tracks.earned")}`
+          : t("home.tracks.noneYet")}
+      </p>
+
+      <Link
+        href="/certificates"
+        className="mt-2 inline-flex text-sm font-semibold text-brand-600 hover:text-brand-700"
+      >
+        {t("home.tracks.myCertificates")}
+      </Link>
+    </Card>
+  );
+}
+
+function FeedbackCard({ items }: { items: FeedbackRow[] }) {
+  const { t, lang, pick } = useI18n();
+
+  return (
+    <Card>
+      <CardHeader
+        title={t("home.feedback.title")}
+        icon={<MessageSquareQuote className="h-[18px] w-[18px]" />}
+      />
+
+      {items.length === 0 ? (
+        <EmptyState icon="✍️" message={t("home.feedback.empty")} />
+      ) : (
+        <div className="space-y-3">
+          {items.map((f) => (
+            // `border-s` puts the quote rule on the side the text starts from.
+            <div key={f.id} className="rounded-xl border-s-2 border-brand-200 bg-slate-50/60 p-3">
+              <p className="text-sm leading-relaxed text-slate-700">{f.body}</p>
+              <p className="mt-2 text-xs text-slate-400">
+                {f.teacherName} · {t("home.feedback.on")} {pick(f.lessonTitleAr, f.lessonTitleEn)} ·{" "}
+                {formatDate(f.created_at, lang)}
+              </p>
+            </div>
+          ))}
+        </div>
+      )}
+    </Card>
+  );
+}
+
+function ProjectsCard({ published }: { published: number }) {
+  const { t } = useI18n();
+
+  return (
+    <Card>
+      <CardHeader title={t("home.projects.title")} icon={<Images className="h-[18px] w-[18px]" />} />
+
+      {published > 0 ? (
+        <p className="text-2xl font-bold text-slate-900">
+          {published}
+          <span className="ms-2 text-sm font-medium text-slate-400">{t("home.projects.published")}</span>
+        </p>
+      ) : (
+        <p className="text-sm leading-relaxed text-slate-500">{t("home.projects.none")}</p>
+      )}
+
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Link href="/playground" className="chip bg-brand-50 font-semibold text-brand-700 hover:bg-brand-100">
+          {t("home.projects.start")}
+        </Link>
+        <Link href="/gallery" className="chip bg-slate-100 font-semibold text-slate-600 hover:bg-slate-200">
+          {t("home.projects.gallery")}
+        </Link>
+      </div>
+    </Card>
   );
 }
 

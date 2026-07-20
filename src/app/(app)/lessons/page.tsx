@@ -1,11 +1,17 @@
 import { requireSession } from "@/lib/auth/session";
 import { LessonsLibrary } from "@/components/lessons/LessonsLibrary";
-import { listAssignedLessons, listLessons, listSubmissionsForStudent } from "@/lib/data/queries";
+import {
+  isLessonUnlocked,
+  listAssignedLessons,
+  listLessonsFor,
+  listSubmissionsForStudent,
+} from "@/lib/data/queries";
 
 export default async function LessonsPage() {
   const session = await requireSession();
 
-  const lessons = listLessons();
+  // The seeded curriculum plus anything this school's teachers authored.
+  const lessons = listLessonsFor(session);
 
   // Students see which lessons their class has been assigned, and where they got
   // to. Staff see the whole library with no per-student status.
@@ -17,12 +23,19 @@ export default async function LessonsPage() {
     lessons.map((l) => [l.id, submissions.find((s) => s.lesson_id === l.id)?.status ?? "not_started"]),
   ) as Record<string, "passed" | "in_progress" | "not_started">;
 
+  // Pacing is opt-in per class, so for most students this is an empty array and
+  // the library behaves exactly as it always did.
+  const lockedIds = isStudent
+    ? lessons.filter((l) => !isLessonUnlocked(session.id, l.id)).map((l) => l.id)
+    : [];
+
   return (
     <LessonsLibrary
       lessons={lessons}
       statuses={statuses}
       assignedIds={assignedIds}
       showStatus={isStudent}
+      lockedIds={lockedIds}
     />
   );
 }

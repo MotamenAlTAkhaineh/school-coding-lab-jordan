@@ -2,74 +2,32 @@ import type { ChatTurn, Lang, Role } from "@/types";
 // Relative + explicit extension so the module also loads under plain Node
 // (the behaviour test in scripts/ runs it outside the bundler).
 import { LESSONS } from "../seed/lessons.ts";
+import { callClaude } from "./claude";
+import { chatbotSystemPrompt } from "./prompts";
 
 /**
  * The role-scoped educational chatbot.
  *
- * Two engines behind one interface:
+ * Three engines behind one interface, tried in order:
  *
- *  - **OpenAI** (when OPENAI_API_KEY is set): gpt-4o-mini with a hard-scoped
- *    system prompt per role. The scope is not a suggestion — the prompt orders
- *    the model to refuse anything outside coding education and platform usage,
- *    and for students to never hand over a finished exercise solution.
+ *  - **Claude** (when ANTHROPIC_API_KEY is set): Opus 4.8 behind the
+ *    hard-scoped per-role system prompt in ./prompts.ts. The scope is not a
+ *    suggestion — the prompt orders the model to refuse anything outside coding
+ *    education and platform use, and to never hand a student a finished
+ *    exercise solution.
  *
- *  - **Rule-based** (no key): keyword matching over an authored knowledge base.
- *    Slower to feel "magic", but 100% predictable — which is exactly what you
- *    want when the demo laptop has no internet in a principal's office.
+ *  - **OpenAI** (when OPENAI_API_KEY is set): the same prompt, kept as a second
+ *    tier for schools that already have an OpenAI contract.
  *
- * Both paths are logged to ai_logs by the calling server action, so the teacher
- * review guarantee holds regardless of engine.
+ *  - **Rule-based** (no key at all): keyword matching over the authored
+ *    knowledge base below. Slower to feel "magic", but 100% predictable — which
+ *    is exactly what you want when the demo laptop has no internet in a
+ *    principal's office.
+ *
+ * All three paths are logged to ai_logs by the calling server action, and the
+ * off-topic blocklist runs before any of them, so the guarantees we make to a
+ * school hold no matter which engine answered.
  */
-
-// ── System prompts (OpenAI path) ────────────────────────────────────────────
-
-function systemPromptFor(role: Role, lang: Lang): string {
-  const arabic = lang === "ar";
-
-  const base = arabic
-    ? `أنت "المساعد التعليمي" في منصة مختبر البرمجة المدرسي — منصة أردنية لتعليم البرمجة لطلاب الصفوف 5–10.
-أجب بالعربية الفصحى المبسّطة (أو بالإنجليزية إذا سُئلت بها). أجوبتك قصيرة وواضحة، 3–6 جمل كحد أقصى.
-
-نطاقك محصور حصراً في:
-1. أساسيات البرمجة: HTML، CSS، JavaScript، التفكير البرمجي، الخوارزميات.
-2. الاستخدام الآمن والمسؤول للذكاء الاصطناعي.
-3. كيفية استخدام منصة مختبر البرمجة المدرسي (الدروس، التمارين، الاختبارات، المسابقات، النقاط، الشارات).
-
-أي سؤال خارج هذا النطاق — رياضة، سياسة، دين، ألعاب، علاقات، أخبار، أو أي موضوع آخر — ارفضه بلطف بجملة واحدة ثم اقترح سؤالاً تعليمياً بديلاً. لا استثناءات.
-لا تطلب أبداً معلومات شخصية (اسم كامل، عنوان، هاتف، صور) وذكّر المستخدم بعدم مشاركتها إن حاول.`
-    : `You are the "Learning Assistant" inside School Coding Lab — a Jordanian platform teaching coding to grades 5–10.
-Answer in simple English (or Arabic if asked in Arabic). Keep answers short and clear, 3–6 sentences max.
-
-Your scope is strictly limited to:
-1. Programming basics: HTML, CSS, JavaScript, computational thinking, algorithms.
-2. Safe and responsible AI use.
-3. How to use the School Coding Lab platform (lessons, exercises, quizzes, competitions, points, badges).
-
-Any question outside this scope — sports, politics, religion, games, relationships, news, anything else — politely decline in one sentence and suggest an educational question instead. No exceptions.
-Never ask for personal information, and remind the user not to share it if they try.`;
-
-  const roleAddon: Record<Role, string> = {
-    student: arabic
-      ? `\nأنت تتحدث مع طالب مدرسي (عمره 10–16 سنة). قواعد إضافية صارمة:
-- لا تعطِ أبداً الحل الكامل لأي تمرين أو واجب. أعطِ تلميحاً أو اشرح المفهوم، ثم شجّعه أن يجرّب بنفسه.
-- إذا لصق كود تمرين وطلب "حلّه"، ارفض واشرح له خطوة التفكير الأولى فقط.
-- استخدم لغة مشجّعة وودودة، وأمثلة من حياته اليومية.
-- هذه المحادثة مسجَّلة ويطّلع عليها معلمه.`
-      : `\nYou are talking to a school student (age 10–16). Additional hard rules:
-- NEVER give the full solution to an exercise or homework. Give a hint or explain the concept, then encourage them to try.
-- If they paste exercise code and ask you to "solve it", refuse and explain only the first thinking step.
-- Use friendly, encouraging language and everyday examples.
-- This conversation is logged and reviewed by their teacher.`,
-    teacher: arabic
-      ? `\nأنت تتحدث مع معلم. ساعده في: شرح المفاهيم بطرق مناسبة للأعمار، أفكار لإدارة الحصة، صياغة أسئلة اختبارات، فهم أدوات المنصة (إنشاء شعبة، إسناد درس، الأخطاء الشائعة، مولّد الاختبارات، مفتاح إيقاف التلميحات). يمكنك التعمق تقنياً أكثر من الطالب.`
-      : `\nYou are talking to a teacher. Help with: explaining concepts in age-appropriate ways, classroom management ideas, drafting quiz questions, and using the platform's tools (creating classes, assigning lessons, the common-mistakes panel, the quiz generator, the AI-hints kill switch). You may go deeper technically than with a student.`,
-    admin: arabic
-      ? `\nأنت تتحدث مع مدير/إدارة مدرسة. ساعده في: قراءة التقارير ومؤشرات التقدم، خطة تطبيق المنصة في المدرسة، تدريب المعلمين، وسياسات الخصوصية والذكاء الاصطناعي الآمن. لا تخض في تفاصيل برمجية عميقة إلا إذا طُلبت.`
-      : `\nYou are talking to a school administrator. Help with: reading reports and progress metrics, rollout planning, teacher training, and privacy / safe-AI policy. Avoid deep technical detail unless asked.`,
-  };
-
-  return base + roleAddon[role];
-}
 
 // ── Rule-based knowledge base (demo path) ───────────────────────────────────
 
@@ -264,7 +222,7 @@ async function openAiChatReply(role: Role, turns: ChatTurn[], lang: Lang): Promi
       },
       body: JSON.stringify({
         model: process.env.OPENAI_CHAT_MODEL || "gpt-4o-mini",
-        messages: [{ role: "system", content: systemPromptFor(role, lang) }, ...history],
+        messages: [{ role: "system", content: chatbotSystemPrompt(role, lang) }, ...history],
         temperature: 0.4,
         max_tokens: 500,
       }),
@@ -284,16 +242,44 @@ async function openAiChatReply(role: Role, turns: ChatTurn[], lang: Lang): Promi
   }
 }
 
+// ── Claude engine ───────────────────────────────────────────────────────────
+
+async function claudeChatReply(role: Role, turns: ChatTurn[], lang: Lang): Promise<string | null> {
+  // Only a recent window. A school assistant doesn't need long memory, and a
+  // short window keeps every call cheap and bounds the blast radius of any
+  // prompt injection a student pastes in.
+  const history = turns.slice(-8).map((t) => ({
+    role: t.role === "assistant" ? ("assistant" as const) : ("user" as const),
+    content: t.content,
+  }));
+
+  return callClaude({
+    system: chatbotSystemPrompt(role, lang),
+    // Students get answers fast; teachers and admins get more thought, because
+    // their questions are about workflow and planning rather than syntax.
+    effort: role === "student" ? "low" : "medium",
+    maxTokens: 700,
+    messages: history,
+  });
+}
+
 export interface ChatReply {
   text: string;
   /** Which engine actually answered — shown as a small label in the UI. */
-  engine: "openai" | "demo";
+  engine: "claude" | "openai" | "demo";
 }
 
 /**
- * Main entry. Tries the live model when configured; any failure (no key, quota,
- * timeout, network) falls back to the rule-based engine so the chatbot never
- * shows a student an error screen.
+ * Main entry, in preference order: Claude → OpenAI → authored rules.
+ *
+ * Every tier below the first exists so a failure is invisible. A student never
+ * sees "the AI is down"; they see an answer, possibly a more generic one.
+ *
+ * Crucially, the two promises we make to schools are enforced *here*, above the
+ * engine choice, so no engine can weaken them:
+ *   - the off-topic blocklist runs before any model call, so no tokens are ever
+ *     spent generating an answer to an out-of-scope request from a child;
+ *   - the calling server action writes an ai_logs row whichever tier answered.
  */
 export async function chatReply(role: Role, turns: ChatTurn[], lang: Lang): Promise<ChatReply> {
   const last = turns.filter((t) => t.role === "user").at(-1);
@@ -301,15 +287,15 @@ export async function chatReply(role: Role, turns: ChatTurn[], lang: Lang): Prom
     return { text: demoChatReply(role, "hello", lang), engine: "demo" };
   }
 
-  // The off-topic blocklist runs BEFORE the model, whichever engine is live:
-  // no token is spent on, and no model answer is generated for, a clearly
-  // out-of-scope request from a child.
   if (OFF_TOPIC.test(last.content)) {
     return { text: offTopicReply(role, lang), engine: "demo" };
   }
 
-  const live = await openAiChatReply(role, turns, lang);
-  if (live) return { text: live, engine: "openai" };
+  const viaClaude = await claudeChatReply(role, turns, lang);
+  if (viaClaude) return { text: viaClaude, engine: "claude" };
+
+  const viaOpenAi = await openAiChatReply(role, turns, lang);
+  if (viaOpenAi) return { text: viaOpenAi, engine: "openai" };
 
   return { text: demoChatReply(role, last.content, lang), engine: "demo" };
 }

@@ -3,21 +3,30 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  Award,
   BarChart3,
   BookOpen,
+  Brain,
+  Code2,
+  Gamepad2,
   GraduationCap,
+  Images,
   LayoutDashboard,
   LogOut,
   Menu,
+  Sparkles,
+  Target,
   Trophy,
   Users,
+  Wand2,
   X,
 } from "lucide-react";
 import { useState } from "react";
 import { useI18n } from "@/lib/i18n/client";
+import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { cn } from "@/lib/utils";
 import { LanguageSwitch } from "./LanguageSwitch";
-import type { SessionUser } from "@/types";
+import type { Notification, SessionUser } from "@/types";
 
 interface NavItem {
   href: string;
@@ -25,39 +34,64 @@ interface NavItem {
   icon: React.ComponentType<{ className?: string }>;
 }
 
-function navFor(role: SessionUser["role"]): NavItem[] {
-  const dashboard: NavItem = {
-    href: role === "admin" ? "/admin" : role === "teacher" ? "/teacher" : "/student",
-    labelKey: "app.nav.dashboard",
-    icon: LayoutDashboard,
-  };
+/**
+ * The nav is deliberately flat — no expandable trees, no sub-menus. With v0.3
+ * a student sees seven destinations, which is past the point where one
+ * undifferentiated list scans well, so the items are split into two groups
+ * separated by a rule: places you go to *do the work*, then places you go to
+ * see how the work went. Grouping is a visual affordance only; every link is
+ * still one click from anywhere.
+ */
+function navFor(role: SessionUser["role"]): NavItem[][] {
+  const isStudent = role === "student";
 
-  const shared: NavItem[] = [
+  const learn: NavItem[] = [
+    {
+      href: role === "admin" ? "/admin" : role === "teacher" ? "/teacher" : "/student",
+      labelKey: "app.nav.dashboard",
+      icon: LayoutDashboard,
+    },
     { href: "/lessons", labelKey: "app.nav.lessons", icon: BookOpen },
-    { href: "/competitions", labelKey: "app.nav.competitions", icon: Trophy },
-    { href: "/leaderboard", labelKey: "app.nav.leaderboard", icon: Users },
+    { href: "/challenges", labelKey: "app.nav.challenges", icon: Gamepad2 },
+    ...(isStudent ? [{ href: "/review", labelKey: "app.nav.review", icon: Brain }] : []),
+    { href: "/playground", labelKey: "app.nav.playground", icon: Code2 },
+    { href: "/gallery", labelKey: "app.nav.gallery", icon: Images },
   ];
 
-  // Reports are a staff surface — a student has no business seeing the class
-  // performance table.
-  const staff: NavItem[] = role === "student" ? [] : [{ href: "/reports", labelKey: "app.nav.reports", icon: BarChart3 }];
+  const achieve: NavItem[] = [
+    { href: "/skills", labelKey: "app.nav.skills", icon: Target },
+    { href: "/competitions", labelKey: "app.nav.competitions", icon: Trophy },
+    { href: "/leaderboard", labelKey: "app.nav.leaderboard", icon: Users },
+    ...(isStudent ? [{ href: "/certificates", labelKey: "app.nav.certificates", icon: Award }] : []),
+    // Reports are a staff surface — a student has no business seeing the class
+    // performance table.
+    ...(isStudent ? [] : [{ href: "/reports", labelKey: "app.nav.reports", icon: BarChart3 }]),
+    // The AI workspace is a teacher's tool; a student has no use for a lesson
+    // planner or a parent-message drafter.
+    ...(isStudent ? [] : [{ href: "/copilot", labelKey: "app.nav.copilot", icon: Sparkles }]),
+    ...(isStudent ? [] : [{ href: "/studio", labelKey: "app.nav.studio", icon: Wand2 }]),
+  ];
 
-  return [dashboard, ...shared, ...staff];
+  return [learn, achieve];
 }
 
 export function AppShell({
   user,
   signOutAction,
+  notifications,
+  unreadCount,
   children,
 }: {
   user: SessionUser;
   signOutAction: () => Promise<void>;
+  notifications: Notification[];
+  unreadCount: number;
   children: React.ReactNode;
 }) {
   const { t } = useI18n();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  const items = navFor(user.role);
+  const groups = navFor(user.role);
 
   const roleLabel = t(`role.${user.role}`);
 
@@ -73,27 +107,34 @@ export function AppShell({
         </span>
       </Link>
 
-      <nav className="flex-1 space-y-1 px-3">
-        {items.map((item) => {
-          const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
-          const Icon = item.icon;
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              onClick={() => setOpen(false)}
-              className={cn(
-                "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition",
-                active
-                  ? "bg-brand-50 text-brand-700"
-                  : "text-slate-600 hover:bg-slate-50 hover:text-slate-900",
-              )}
-            >
-              <Icon className="h-[18px] w-[18px]" />
-              {t(item.labelKey)}
-            </Link>
-          );
-        })}
+      <nav className="flex-1 overflow-y-auto px-3">
+        {groups.map((items, groupIndex) => (
+          <div
+            key={groupIndex}
+            className={cn("space-y-1", groupIndex > 0 && "mt-3 border-t border-slate-100 pt-3")}
+          >
+            {items.map((item) => {
+              const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+              const Icon = item.icon;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setOpen(false)}
+                  className={cn(
+                    "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition",
+                    active
+                      ? "bg-brand-50 text-brand-700"
+                      : "text-slate-600 hover:bg-slate-50 hover:text-slate-900",
+                  )}
+                >
+                  <Icon className="h-[18px] w-[18px]" />
+                  {t(item.labelKey)}
+                </Link>
+              );
+            })}
+          </div>
+        ))}
       </nav>
 
       <div className="border-t border-slate-100 p-3">
@@ -150,6 +191,7 @@ export function AppShell({
                 ⭐ {user.points} {t("common.points")}
               </span>
             )}
+            <NotificationBell items={notifications} unread={unreadCount} />
             <LanguageSwitch />
           </div>
         </header>

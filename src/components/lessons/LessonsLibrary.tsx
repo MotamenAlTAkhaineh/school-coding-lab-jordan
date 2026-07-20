@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { CheckCircle2, Circle, Clock, PlayCircle } from "lucide-react";
+import { CheckCircle2, Circle, Clock, Lock, PlayCircle } from "lucide-react";
 import { useI18n } from "@/lib/i18n/client";
 import { Card, Chip, EmptyState, PageHeader } from "@/components/ui";
 import { cn } from "@/lib/utils";
@@ -15,11 +15,18 @@ export function LessonsLibrary({
   statuses,
   assignedIds,
   showStatus,
+  lockedIds = [],
 }: {
   lessons: Lesson[];
   statuses: Record<string, Status>;
   assignedIds: string[];
   showStatus: boolean;
+  /**
+   * Lessons this student's teacher has not opened yet. Empty for staff, and
+   * empty for any class whose teacher never switched pacing on — which is the
+   * default, so most students never see a lock at all.
+   */
+  lockedIds?: string[];
 }) {
   const { t, pick } = useI18n();
   const [difficulty, setDifficulty] = useState<Difficulty | "all">("all");
@@ -73,16 +80,25 @@ export function LessonsLibrary({
           {filtered.map((lesson) => {
             const status = statuses[lesson.id] ?? "not_started";
             const assigned = assignedIds.includes(lesson.id);
+            const locked = lockedIds.includes(lesson.id);
 
-            return (
-              <Link key={lesson.id} href={`/lessons/${lesson.slug}`}>
-                <Card hover className="h-full">
+            // A locked lesson is still listed, greyed and unclickable. Hiding it
+            // entirely would make the curriculum look shorter than it is; the
+            // student should be able to see what's coming.
+            const card = (
+                <Card hover={!locked} className={cn("h-full", locked && "opacity-60")}>
                   <div className="flex items-start justify-between gap-3">
                     <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-50 text-2xl">
                       {lesson.icon}
                     </span>
 
-                    {showStatus && <StatusIcon status={status} />}
+                    {locked ? (
+                      <span title={t("lessons.locked")} className="text-slate-300">
+                        <Lock className="h-5 w-5" />
+                      </span>
+                    ) : (
+                      showStatus && <StatusIcon status={status} />
+                    )}
                   </div>
 
                   <h3 className="mt-4 font-bold leading-snug text-slate-900">
@@ -105,9 +121,21 @@ export function LessonsLibrary({
                       <Clock className="h-3 w-3" />
                       {lesson.estimated_minutes} {t("common.minutes")}
                     </Chip>
-                    {assigned && showStatus && <Chip tone="brand">{t("student.assigned")}</Chip>}
+                    {assigned && showStatus && !locked && (
+                      <Chip tone="brand">{t("student.assigned")}</Chip>
+                    )}
+                    {locked && <Chip>{t("lessons.locked")}</Chip>}
                   </div>
                 </Card>
+            );
+
+            return locked ? (
+              <div key={lesson.id} title={t("lessons.lockedHint")}>
+                {card}
+              </div>
+            ) : (
+              <Link key={lesson.id} href={`/lessons/${lesson.slug}`}>
+                {card}
               </Link>
             );
           })}
